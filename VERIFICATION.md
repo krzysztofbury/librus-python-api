@@ -3,6 +3,25 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## School-year archive rows mixing marks and text, 1.12.1 (2026-11-30)
+
+The [scheduled weekly run](https://github.com/krzysztofbury/librus-python-api/actions/runs/46469019184)
+on main (1.12.0) failed only on slot 1 `school_year_archive`
+(`expected_populated_got_unavailable`, kind `unsupported_capability`); the
+archive's loading notice of 2026-11-20 to 25 was gone. Owner-authorized local
+reads, each one login with the transport allowed only identity and the archive
+(10 requests each):
+
+- 1.12.0 on a student login: `UNSUPPORTED_CAPABILITY` at `_Body._grade`, a
+  grade row of 7 cells.
+- 1.12.0, structure only (cell tags, colspans, row classes, whether a label is
+  a parser constant; no text): four years; header, period row, behaviour,
+  absences and footer in the known layout; two grade rows with three
+  colspan-1 `-` cells for one year and one colspan-3 text cell for each of
+  the other three.
+- The fix branch: that login's archive parses with 4 years; the other
+  student login still returns its explicit empty archive.
+
 ## libxml2 2.11 on Windows, 1.10.3 preparation (krzysztofbury/librus-mcp#121, 2026-11-20)
 
 lxml 6.1.3 was built locally from source against libxml2 2.11.9, the version

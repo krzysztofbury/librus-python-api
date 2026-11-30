@@ -336,6 +336,9 @@ selection or chart request. This is separate from the modern message archive.
   not asserted to equal `SubjectGradeSummary.annual`.
 - `ArchiveDescriptive(label, text)` keeps whole-year text, with explicit BR
   boundaries as newlines. Source whitespace is normalized.
+- One grade row can hold marks in some years and text in others (1.12.1). Each
+  year lists it under `subjects` or `descriptive` by that year's cells, so a
+  label can appear in both families across years, never twice in one year.
 - `behaviour_first_semester` and `behaviour_second_semester_and_year_end` retain
   positional text. Populated behaviour semantics have not been observed.
 - `ArchiveAbsences(unexcused, excused, late)` contains `ArchiveCounts` with the
