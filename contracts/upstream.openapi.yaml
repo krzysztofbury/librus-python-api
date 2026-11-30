@@ -1886,8 +1886,8 @@ paths:
         descriptive rows (TH plus one colspan-3 text cell per year, with BR
         preserved as line breaks) in any order
         with unique labels; one row may hold three marks for some years and one
-        text cell for others, and each year takes the row in its own form; one bolded Zachowanie heading and exactly one
-        behaviour row (empty TH, then per year one cell and one colspan-2 cell,
+        text cell for others, and each year takes the row in its own form; one
+        bolded Zachowanie heading and exactly one behaviour row (empty TH, then per year one cell and one colspan-2 cell,
         kept as raw positional text without asserted meaning); one bolded
         Nieobecnosci heading and exactly the rows nieusprawiedlione,
         usprawiedlione and spoznienia (upstream spelling) with three ASCII

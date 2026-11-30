@@ -3,8 +3,8 @@ structural observation; every fixture is synthetic.
 
 One table holds every earlier school year: a year header row, a period row,
 grade rows (per year, three subject marks or one full-year descriptive text),
-then exactly one
-behaviour section, one absences section and an empty footer, in that order.
+then exactly one behaviour section, one absences section and an empty footer,
+in that order.
 A separate table lists achievements. Unknown layouts are unsupported;
 contradictions inside the known layout are parse errors. The student's name in
 the page header and the chart scripts are never read.

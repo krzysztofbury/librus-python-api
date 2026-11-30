@@ -122,17 +122,19 @@ def test_a_subject_graded_by_marks_in_one_year_and_by_text_in_others() -> None:
 
 
 @pytest.mark.parametrize(
-    "year",
-    [("-", "-"), ("-", "-", "-", "-")],
-    ids=["two mark cells", "four mark cells"],
+    "row",
+    [
+        (("-", "-"), "Text b.", "Text c.", "Text d."),
+        (("-", "-", "-", "-"), "Text b.", "Text c."),
+        (("4", "5", "6"), "Text b.", "Text c.", ("9",)),
+    ],
+    ids=["two mark cells", "four mark cells", "a cell after the last year"],
 )
 def test_a_year_that_is_neither_three_marks_nor_one_text_cell_is_unsupported(
-    year: tuple[str, ...],
+    row: tuple[tuple[str, ...] | str, ...],
 ) -> None:
     page = archive_page(
-        archive=archive_table(
-            subjects=(), mixed=(("Fixture music", (year, "Text b.", "Text c.")),)
-        )
+        archive=archive_table(subjects=(), mixed=(("Fixture music", row),))
     )
     with pytest.raises(LibrusError) as failure:
         parse(page)
