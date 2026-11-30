@@ -83,6 +83,62 @@ def test_unobserved_numeric_layout_with_populated_behaviour_scales_with_years() 
     assert parsed[4].behaviour_second_semester_and_year_end == "Fixture final 4"
 
 
+def test_a_subject_graded_by_marks_in_one_year_and_by_text_in_others() -> None:
+    # Why: the live archive gained such rows with its 2026-11 yearly fill.
+    years = (*YEARS, ("7q", "2044/2045"))
+    absences = {label: (("0", "0", "0"),) * 4 for label in ABSENCES}
+    page = archive_page(
+        archive=archive_table(
+            years=years,
+            subjects=(),
+            descriptive=(),
+            mixed=(
+                ("Fixture music", (("-", "-", "-"), "Text b.", "Text c.", "Text d.")),
+                ("Fixture art", ("Text a.", ("3", "-", "4"), "Text c.", "Text d.")),
+            ),
+            absences=absences,
+        )
+    )
+    parsed, _ = parse_school_year_archive(page.encode())
+    by_year = [
+        (
+            [(s.subject, s.marks) for s in y.subjects],
+            [(d.label, d.text) for d in y.descriptive],
+        )
+        for y in parsed
+    ]
+    assert by_year == [
+        (
+            [("Fixture music", ArchiveMarks("-", "-", "-"))],
+            [("Fixture art", "Text a.")],
+        ),
+        (
+            [("Fixture art", ArchiveMarks("3", "-", "4"))],
+            [("Fixture music", "Text b.")],
+        ),
+        ([], [("Fixture music", "Text c."), ("Fixture art", "Text c.")]),
+        ([], [("Fixture music", "Text d."), ("Fixture art", "Text d.")]),
+    ]
+
+
+@pytest.mark.parametrize(
+    "year",
+    [("-", "-"), ("-", "-", "-", "-")],
+    ids=["two mark cells", "four mark cells"],
+)
+def test_a_year_that_is_neither_three_marks_nor_one_text_cell_is_unsupported(
+    year: tuple[str, ...],
+) -> None:
+    page = archive_page(
+        archive=archive_table(
+            subjects=(), mixed=(("Fixture music", (year, "Text b.", "Text c.")),)
+        )
+    )
+    with pytest.raises(LibrusError) as failure:
+        parse(page)
+    assert failure.value.kind is ErrorKind.UNSUPPORTED_CAPABILITY
+
+
 def test_header_only_achievements_table_is_an_explicit_empty_list() -> None:
     _, achievements = parse_school_year_archive(
         archive_page(

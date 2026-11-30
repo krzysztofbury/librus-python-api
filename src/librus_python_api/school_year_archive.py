@@ -2,7 +2,8 @@
 structural observation; every fixture is synthetic.
 
 One table holds every earlier school year: a year header row, a period row,
-grade rows (subject marks or full-year descriptive text), then exactly one
+grade rows (per year, three subject marks or one full-year descriptive text),
+then exactly one
 behaviour section, one absences section and an empty footer, in that order.
 A separate table lists achievements. Unknown layouts are unsupported;
 contradictions inside the known layout are parse errors. The student's name in
@@ -170,8 +171,8 @@ class _Body:
         self.text = text
         self.state = "grades"
         self.labels: set[str] = set()
-        self.subjects: list[tuple[str, list[ArchiveMarks]]] = []
-        self.descriptive: list[tuple[str, list[str]]] = []
+        self.subjects: list[tuple[str, dict[int, ArchiveMarks]]] = []
+        self.descriptive: list[tuple[str, dict[int, str]]] = []
         self.behaviour: list[tuple[str, str]] = []
         self.absences: dict[str, list[ArchiveCounts]] = {}
 
@@ -230,25 +231,33 @@ class _Body:
         label = self._label(cells)
         if not label:
             _fail(ErrorKind.UNSUPPORTED_CAPABILITY)
-        if spans == [1] * (1 + 3 * self.count):
-            values = self._values(cells[1:])
-            marks = [
-                ArchiveMarks(*values[3 * i : 3 * i + 3]) for i in range(self.count)
-            ]
-            self.subjects.append((label, marks))
-            limit, size = ARCHIVE_MAX_SUBJECTS, len(self.subjects)
-        elif spans == [1] + [3] * self.count:
-            texts = self._values(
-                cells[1:], multiline=True, limit=ARCHIVE_MAX_TEXT_LENGTH
-            )
-            self.descriptive.append((label, texts))
-            limit, size = ARCHIVE_MAX_DESCRIPTIVE, len(self.descriptive)
-        else:
+        marks: dict[int, ArchiveMarks] = {}
+        texts: dict[int, str] = {}
+        rest = list(zip(cells[1:], spans[1:], strict=True))
+        for year in range(self.count):
+            if rest and rest[0][1] == 3:
+                (cell, _), *rest = rest
+                texts[year] = self._values(
+                    [cell], multiline=True, limit=ARCHIVE_MAX_TEXT_LENGTH
+                )[0]
+            elif [pair[1] for pair in rest[:3]] == [1, 1, 1]:
+                marks[year] = ArchiveMarks(*self._values([c for c, _ in rest[:3]]))
+                rest = rest[3:]
+            else:
+                _fail(ErrorKind.UNSUPPORTED_CAPABILITY)
+        if rest:
             _fail(ErrorKind.UNSUPPORTED_CAPABILITY)
         if label in self.labels:
             _fail(ErrorKind.PARSE)
         self.labels.add(label)
-        if size > limit:
+        if marks:
+            self.subjects.append((label, marks))
+        if texts:
+            self.descriptive.append((label, texts))
+        if (
+            len(self.subjects) > ARCHIVE_MAX_SUBJECTS
+            or len(self.descriptive) > ARCHIVE_MAX_DESCRIPTIVE
+        ):
             _fail(ErrorKind.LIMIT)
 
     def _behaviour(
@@ -299,10 +308,14 @@ def _archive(table: html.HtmlElement, text: _Text) -> tuple[ArchiveYear, ...]:
             school_year=school_year,
             first_year=first_year,
             subjects=tuple(
-                ArchiveSubject(label, marks[i]) for label, marks in body.subjects
+                ArchiveSubject(label, marks[i])
+                for label, marks in body.subjects
+                if i in marks
             ),
             descriptive=tuple(
-                ArchiveDescriptive(label, texts[i]) for label, texts in body.descriptive
+                ArchiveDescriptive(label, texts[i])
+                for label, texts in body.descriptive
+                if i in texts
             ),
             behaviour_first_semester=body.behaviour[i][0],
             behaviour_second_semester_and_year_end=body.behaviour[i][1],

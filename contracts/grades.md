@@ -287,8 +287,12 @@ with span/b header markup; each year is a unique consecutive `YYYY/YYYY+1` pair
 with a nonempty class name. An empty leading period cell precedes repeated
 `okres 1`, `okres 2`, `koniec roku` columns. In order, the body contains:
 
-1. Subject rows (TH label, three TD marks per year) and descriptive rows (TH
-   label, one colspan-3 TD per year), with unique labels across both families.
+1. Grade rows: a TH label, then per year either three TD marks or one
+   colspan-3 descriptive TD, with unique labels. One row may mix the two
+   (observed 2026-11-30 after the yearly fill added a fourth year: a subject
+   with marks in one year and text in the others). A year's record lists the
+   row under `subjects` or `descriptive` by that year's cells, so a label can
+   be a subject in one year and descriptive in another.
 2. One `Zachowanie` heading and one row with an empty TH, then a TD and a
    colspan-2 TD per year.
 3. One `Nieobecności` heading, then exactly one row for each upstream label:

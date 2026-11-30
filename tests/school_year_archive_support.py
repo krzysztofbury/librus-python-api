@@ -59,12 +59,23 @@ def _descriptive_row(label: str, texts: Sequence[str], line: int) -> str:
     return f'<tr class="line{line}"><th>{label}</th>{cells}</tr>'
 
 
+def _mixed_row(label: str, years: Sequence[Sequence[str] | str], line: int) -> str:
+    cells = "".join(
+        f'<td colspan="3">{year}</td>'
+        if isinstance(year, str)
+        else "".join(f'<td class="center">{m}</td>' for m in year)
+        for year in years
+    )
+    return f'<tr class="line{line}"><th>{label}</th>{cells}</tr>'
+
+
 def archive_table(
     *,
     years: Sequence[tuple[str, str]] = YEARS,
     periods: Sequence[str] = PERIODS,
     subjects: Sequence[tuple[str, Sequence[Sequence[str]]]] = SUBJECTS,
     descriptive: Sequence[tuple[str, Sequence[str]]] = DESCRIPTIVE,
+    mixed: Sequence[tuple[str, Sequence[Sequence[str] | str]]] = (),
     behaviour: Sequence[tuple[str, str]] | None = None,
     behaviour_rows: int = 1,
     absences: Mapping[str, Sequence[Sequence[str]]] = ABSENCES,
@@ -76,12 +87,14 @@ def archive_table(
     behaviour = behaviour or [("", "")] * len(years)
     header = "".join(_year_header(c, y) for c, y in years)
     period_cells = "".join(f"<td>{label}</td>" for _ in years for label in periods)
-    grade_rows = [
-        _subject_row(label, marks, i % 2) for i, (label, marks) in enumerate(subjects)
-    ] + [
-        _descriptive_row(label, texts, i % 2)
-        for i, (label, texts) in enumerate(descriptive)
-    ]
+    grade_rows = (
+        [_subject_row(label, marks, i % 2) for i, (label, marks) in enumerate(subjects)]
+        + [
+            _descriptive_row(label, texts, i % 2)
+            for i, (label, texts) in enumerate(descriptive)
+        ]
+        + [_mixed_row(label, years, i % 2) for i, (label, years) in enumerate(mixed)]
+    )
     behaviour_row = (
         '<tr class="line1"><th></th>'
         + "".join(f'<td>{a}</td><td colspan="2">{b}</td>' for a, b in behaviour)

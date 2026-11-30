@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Librus upstream integration contract
-  version: 1.12.0
+  version: 1.12.1
   license:
     name: MIT
   description: |
@@ -1870,7 +1870,7 @@ paths:
       x-side-effect: none
       x-retry-safe: true
       x-evidence: independently_observed
-      x-evidence-note: Owner-authorized browser observation and installed-wheel checks on 2026-10-07 of two independent parent logins covered three earlier years and an explicit empty archive; notification counters were unchanged. Populated behaviour cells, older numeric layouts, more years and broader school coverage remain unqualified. Original synthetic fixtures; see VERIFICATION.md.
+      x-evidence-note: Owner-authorized browser observation and installed-wheel checks on 2026-10-07 of two independent parent logins covered three earlier years and an explicit empty archive; notification counters were unchanged. On 2026-11-30 an owner-authorized structure-only read of a student login showed four years and grade rows mixing three marks in one year with a text cell in the others. Populated behaviour cells, older numeric layouts, more years and broader school coverage remain unqualified. Original synthetic fixtures; see VERIFICATION.md.
       description: |
         Fixed GET with no form, query, year selection or session change. The
         page renders every earlier school year at once. The library never reads
@@ -1885,7 +1885,8 @@ paths:
         mark cells per year, rendered text with "-" and empty preserved) and
         descriptive rows (TH plus one colspan-3 text cell per year, with BR
         preserved as line breaks) in any order
-        with unique labels; one bolded Zachowanie heading and exactly one
+        with unique labels; one row may hold three marks for some years and one
+        text cell for others, and each year takes the row in its own form; one bolded Zachowanie heading and exactly one
         behaviour row (empty TH, then per year one cell and one colspan-2 cell,
         kept as raw positional text without asserted meaning); one bolded
         Nieobecnosci heading and exactly the rows nieusprawiedlione,

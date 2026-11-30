@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.12.1 (2026-11-30) - School-year archive rows mixing marks and text
 
+- School-year archive: a grade row may hold three marks for one year and a
+  descriptive text cell for another. Such rows appeared once Synergia filled
+  the archive with the previous year, and every archive read on that login
+  failed with `UNSUPPORTED_CAPABILITY`. Each year now lists the row under
+  `subjects` or `descriptive` by its own cells; any other geometry is still
+  unsupported.
 - Weekly live check: a view Synergia itself marks as unavailable for now
   (`temporarily_unavailable`, such as the school-year archive while it is
   filled with last year's data) is listed under Warnings and no longer fails
