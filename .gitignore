@@ -39,7 +39,8 @@ raw-captures/
 live-artifacts/
 
 # Local documentation
-/docs/
+/docs/*
+!/docs/adr/
 
 # Editor and OS files
 .idea/
