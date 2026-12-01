@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-Planned as 1.13.0, a minor release: one new public read; existing signatures
-and records are unchanged.
+## 1.13.0 (2026-12-01) - Full grade comments from the grade's detail page
+
+A minor release: one new public read; existing signatures and records are
+unchanged.
 
 - Grades: Librus shortens a long grade comment in the grades list to about 100
   characters ending in `…`, and `grades()` returned that text as the whole

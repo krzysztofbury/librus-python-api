@@ -22,7 +22,8 @@ private ACLs. Windows installations include `pywin32` and `tzdata` automatically
 Network paths, reparse-point paths and unsafe storage permissions fail closed.
 See [platform requirements](contracts/persistence.md#windows-disk-boundary-25).
 
-**Status:** `1.12.1` reads school-year archive rows that hold marks for one
+**Status:** `1.13.0` reads a grade's full comment from its detail page
+(`grade_detail`), which the grades list shortens. `1.12.1` reads school-year archive rows that hold marks for one
 year and text for another. `1.12.0` resolves a school's own attendance types, counts
 attendance whose lesson or subject cannot be resolved apart instead of failing
 the subject frequency read, keeps grade comment lines that hold a colon as
@@ -74,7 +75,7 @@ See [limitations](#supported-features-and-limitations) below.
 Install the exact release from PyPI after its gated publication completes:
 
 ```sh
-python -m pip install librus-python-api==1.12.1
+python -m pip install librus-python-api==1.13.0
 ```
 
 Pin the exact version qualified by your application. Before publication, use a
@@ -90,7 +91,7 @@ python -m pip install .
 To install a locally built wheel instead:
 
 ```sh
-python -m pip install ./dist/librus_python_api-1.12.1-py3-none-any.whl
+python -m pip install ./dist/librus_python_api-1.13.0-py3-none-any.whl
 ```
 
 No console script or background process is installed: import the library in your
