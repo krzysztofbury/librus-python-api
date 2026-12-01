@@ -41,6 +41,7 @@ def run_fixture(
     fixture: CommunicationFixture,
     logins: tuple[str, ...] = ("student", "parent"),
     identities: dict[str, str] | None = None,
+    today: date = TODAY,
 ) -> Report:
     async def scenario() -> Report:
         fixture.aliases = logins
@@ -57,7 +58,7 @@ def run_fixture(
                     )
                     for index, login in enumerate(logins)
                 },
-                today=TODAY,
+                today=today,
                 identities=identities,
                 connection=ConnectionSettings(
                     synergia_origin=native,
