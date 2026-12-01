@@ -136,7 +136,6 @@
     "tests/test_windows_disk.py": 5
   },
   "to_delete": {
-    "tests/test_config.py": 4,
     "tests/test_gateway_grades.py": 1,
     "tests/test_live_check_weekly.py": 1
   }
