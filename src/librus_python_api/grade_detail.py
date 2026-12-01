@@ -14,7 +14,8 @@ from librus_python_api.parsers import parse_page
 def parse_grade_detail(body: bytes) -> tuple[tuple[str, str], ...]:
     """The grade's labelled fields in page order, values never shortened.
 
-    A value keeps its line breaks; an image-only value is empty.
+    A value keeps its line breaks; an image-only value is empty. A label cell
+    is a TH, or a TD as in the correction row #40 recorded.
     """
     document = parse_page(body)
     tables = [
@@ -36,7 +37,7 @@ def parse_grade_detail(body: bytes) -> tuple[tuple[str, str], ...]:
         cells = markup.cells(row)
         if (
             len(cells) != 2
-            or cells[0].tag != "th"
+            or cells[0].tag not in {"th", "td"}
             or cells[1].tag != "td"
             or any(
                 c.get("rowspan", "1") != "1" or c.get("colspan", "1") != "1"

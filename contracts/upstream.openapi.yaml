@@ -997,7 +997,8 @@ paths:
         tables classed "decorated stretch", "stretch" and
         "decorated medium center"; exactly one table whose classes include
         decorated, medium and center holds the grade. Each of its rows outside
-        THEAD/TFOOT is one TH label and one TD value with no rowspan/colspan.
+        THEAD/TFOOT is one label cell (TH, or TD as in a correction row) and one TD
+        value with no rowspan/colspan.
         Labels are rendered text without a trailing colon, nonempty and unique;
         Ocena is required. Observed labels in order: Ocena, Kategoria, Data,
         Nauczyciel, Przedmiot, Licz do średniej (an image only, so an empty

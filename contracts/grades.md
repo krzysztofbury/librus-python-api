@@ -542,7 +542,10 @@ Contract (`grade_detail.parse_grade_detail`, `AccountClient.grade_detail`):
   image-only value is empty). `Ocena` is required; any other unique label is
   kept. `GradeDetail.comment` is the `Komentarz` value, `None` when absent
   or empty.
-- Zero or several matching tables, a row other than one TH and one TD, a span,
+- A label cell is a TH, or a TD: #40 recorded a correction row on this page
+  as TD/TD, and Mati365's `getGrade` reads the second cell of any row.
+- Zero or several matching tables, a row other than one label cell and one TD,
+  a span,
   an empty or repeated label, or no `Ocena` is `PARSE`. More than 32 rows or
   a value over 16384 characters is `LIMIT`.
 - The weekly live check reads one detail after `grades`, preferring a grade

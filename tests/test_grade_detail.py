@@ -82,10 +82,6 @@ def rows_with(*changes: tuple[int, tuple[str, str] | None]) -> str:
             id="extra_cell",
         ),
         pytest.param(
-            grade_detail_html(detail_rows() + "<tr><td>Fixture</td><td>1</td></tr>"),
-            id="td_label",
-        ),
-        pytest.param(
             grade_detail_html(detail_rows() + '<tr><th colspan="2">Fixture</th></tr>'),
             id="one_wide_cell",
         ),
@@ -189,3 +185,13 @@ def test_a_shortened_tooltip_comment_is_flagged_as_parsed_from_the_list() -> Non
     box = grade_box(extra="Komentarz: Fixture opening words" + ELLIPSIS)
     (grade,) = parse_grade_records(grades_html(box).encode()).numeric
     assert grade.comment_truncated
+
+
+def test_a_td_label_row_such_as_a_correction_is_a_field() -> None:
+    # Why: #40 recorded a correction row on this page as TD/TD, not TH/TD.
+    fields = parse_grade_detail(
+        grade_detail_html(
+            detail_rows() + "<tr><td>Poprawa</td><td>4</td></tr>"
+        ).encode()
+    )
+    assert fields[-1] == ("Poprawa", "4")
