@@ -55,7 +55,7 @@ Per entry (`Justification`):
 | Cell | Observed shape | Field |
 | --- | --- | --- |
 | Attachment | empty on every observed entry | `has_attachment`: true when the cell has any element or text; its markup is unknown and nothing in it is read or followed |
-| Period | in `<b>`: `od YYYY-MM-DD do YYYY-MM-DD`, or `YYYY-MM-DD, lekcje: N, N` / `YYYY-MM-DD, lekcja: N` | `start`, `end`, `lessons` (empty for a range; page order for one day). `lekcji`, the Polish plural for five or more, is accepted too (not observed). Start after end, duplicate lessons, or any other shape is `PARSE` |
+| Period | in `<b>`: `od YYYY-MM-DD do YYYY-MM-DD`, `YYYY-MM-DD, lekcje: N, N` / `YYYY-MM-DD, lekcja: N`, or a bare `YYYY-MM-DD` (seen on 2026-12-01; cra1zer2/Synapse also takes lessons as optional) | `start`, `end`, `lessons` (empty for a range or a bare date; page order for one day). `lekcji`, the Polish plural for five or more, is accepted too (not observed). Start after end, duplicate lessons, or any other shape is `PARSE` |
 | Count | integer | `absence_count` |
 | Content | parent's free text | `content`, multiline, at most 8192 characters |
 | Notified teachers | names separated by `, ` and `<br>` | `teachers`, page order, at most 64 |
