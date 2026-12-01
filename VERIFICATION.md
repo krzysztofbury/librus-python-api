@@ -3,6 +3,19 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Release live check of 1.13.0 and the bare-date justification, 1.13.1 (2026-12-01)
+
+The 1.13.0 tagged wheel passed the release profile on all four logins. The
+weekly profile (`--record`) passed everything new, including `grade_detail`
+(8 fields on each login; a shortened comment was chosen where one existed),
+but failed `justifications` with `PARSE` on both parent logins, and
+`completed_lessons` stayed `view_disabled` as before. The published 1.12.1
+failed the same way on both logins: the failure locator put it in the
+period cell of the first row (`table.decorated.stretch.center[1] > tbody[1] >
+tr.line0[1]`, a 10-character bold value), a bare `YYYY-MM-DD` where the parser
+expected a range or a date with lessons. 1.13.0 was not published; 1.13.1
+reads that shape as a one-day entry without lessons.
+
 ## Full grade comments on demand, 1.13.0 (2026-12-01)
 
 The owner reported a grade comment cut off at about 100 characters (#225).

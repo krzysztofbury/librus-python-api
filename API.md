@@ -506,7 +506,7 @@ empty collection returns `items=()`. See [contract](contracts/class-free-days.md
 `justifications(*, budget=None, max_age_seconds=0.0)` returns frozen
 `Justifications` with `identity`, `window_start`, `window_end`, `items` and
 `observation`. Each `Justification` has civil `start`/`end`, `lessons` (lesson
-numbers of a one-day entry, empty for a range), `absence_count`, `content`,
+numbers of a one-day entry, empty for a range or a day listed without lessons), `absence_count`, `content`,
 `teachers`, naive local `sent_at`, `status` (`JustificationStatus.SENT`,
 `JUSTIFIED` or `REJECTED`), `decided_by` (the decider's name as text, or
 `None`) and `has_attachment`. One GET of the list in the window the page shows

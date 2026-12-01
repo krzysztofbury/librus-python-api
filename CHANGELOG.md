@@ -2,7 +2,19 @@
 
 ## Unreleased
 
-## 1.13.0 (2026-12-01) - Full grade comments from the grade's detail page
+## 1.13.1 (2026-12-01) - e-Justifications listed by a bare date
+
+1.13.0 was tagged but never published: its release live check failed on
+e-Justifications, as 1.12.1 also does since 2026-12-01. 1.13.1 carries all of
+1.13.0 below plus this fix.
+
+- e-Justifications: an entry whose period is a bare `YYYY-MM-DD`, without
+  `lekcje: N`, failed the whole read with `PARSE`. Both parent logins showed
+  one on 2026-12-01. It is now a one-day entry with no lesson numbers
+  (`start == end`, `lessons == ()`). cra1zer2/Synapse also reads lessons as
+  optional.
+
+## 1.13.0 (tagged 2026-12-01, never published) - Full grade comments from the grade's detail page
 
 A minor release: one new public read; existing signatures and records are
 unchanged.
