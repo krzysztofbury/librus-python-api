@@ -29,13 +29,12 @@ def render_body(encoded: str) -> str:
     if re.search(r"<!\s*(?:DOCTYPE|ENTITY)\b", decoded, re.IGNORECASE):
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     decoded = decoded.removeprefix("\ufeff")
-    # XML comments/PIs and a UTF-8 BOM must not route a Message wrapper through
-    # the permissive HTML renderer, losing CDATA or bypassing Content checks.
+    # Why: a BOM or XML prolog must not send a Message wrapper to the HTML renderer.
     if _xml_prefixed(decoded):
         decoded = _xml_content(decoded)
     if not decoded:
         return ""
-    # The official reader preserves physical line endings before HTML rendering.
+    # Why: the official reader keeps physical line endings before HTML rendering.
     decoded = re.sub(r"\r\n|\r|\n", "<br>", decoded)
     return text(
         parse_html_document(decoded.encode()),

@@ -243,7 +243,6 @@ JSON = "application/json"
 MAX_AGE_LIMIT_SECONDS = 3600
 NUMERIC_ID = re.compile(r"[0-9]{1,64}")
 
-# A read receives its budget and whether this attempt has just logged in.
 type Fetch[T] = Callable[[RequestBudget, bool], Awaitable[T]]
 
 
@@ -399,7 +398,7 @@ def _require_dates(*days: date | None, max_days: int | None = None) -> None:
 
 
 def _check_record_count(records: GradeRecords, added: int) -> None:
-    # The same records `grade_records._Collection.check_size` counts (#195).
+    # Why: must count what `grade_records._Collection.check_size` counts (#195).
     if (
         len(records.numeric)
         + len(records.descriptive)
@@ -432,8 +431,7 @@ def _cooldown_due(error: LibrusError) -> bool:
     )
 
 
-# The running operation's last checked read status, for its diagnostic event.
-# A holder per operation, so concurrent operations do not share one.
+# Why: a holder per operation, so concurrent operations do not share one.
 _READ_STATUS: contextvars.ContextVar[list[int | None] | None] = contextvars.ContextVar(
     "librus_read_status", default=None
 )
@@ -449,9 +447,7 @@ _METADATA_MAP_PARSERS: Mapping[str, Callable[[bytes], dict[str, str]]] = (
         }
     )
 )
-# A single lesson or subject Librus does not give (an HTTP failure, a denial or
-# an unexpected body): its attendance is counted as unresolved instead of
-# failing the whole read, as public clients do. An exhausted budget stays LIMIT.
+# Why: as public clients do, one missing lesson or subject never fails the read.
 _UNRESOLVED_REFERENCE = frozenset(
     {ErrorKind.ACCESS_DENIED, ErrorKind.CONNECTION, ErrorKind.PARSE}
 )
@@ -504,7 +500,6 @@ class AccountClient:
         self._cooldowns: dict[str, tuple[float, ErrorKind]] = {}
         self._consuming_schedule = False
         self._modern_account: ModernAccountData | None = None
-        # `Me.Account.GroupId` of the current session, None when unknown.
         self._account_group: int | None = None
 
     @property
@@ -971,7 +966,7 @@ class AccountClient:
         if reference.folder is MessageFolder.RECEIVED and not allow_mark_read:
             raise LibrusError(ErrorKind.CONSENT_REQUIRED)
         if reference.archived:
-            # No archived content route or mark-read effect is established yet.
+            # Why: no archived content route or mark-read effect is established.
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
         operation: Literal["modern_content_received", "modern_content_sent"] = (
             "modern_content_received"
@@ -1024,13 +1019,11 @@ class AccountClient:
             send = getattr(self._transport, "send_modern_message", None)
             if not callable(send):
                 raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
-            # A bound cookie/account is not proof it is still valid. One fresh
-            # side-effect-free identity GET prevents avoidable UNKNOWN sends.
+            # Why: a bound cookie may be stale; one identity GET avoids UNKNOWN sends.
             try:
                 await self._modern_ready(budget, refresh=True)
             except SessionExpiredError as error:
-                # A send never signs in again by itself, whatever ended the
-                # session: the caller decides whether to send again.
+                # Why: see docs/adr/0003-logged-out-page-as-session-expiry.md
                 error._logged_out_page = False
                 raise
 
@@ -1060,8 +1053,7 @@ class AccountClient:
                     receipt_budget,
                 )
             except BaseException as error:
-                # UNKNOWN_DELIVERY is an unqualified receipt, not session expiry.
-                # A malformed body/transport/permission failure still clears it.
+                # Why: UNKNOWN_DELIVERY is an unqualified receipt, not session expiry.
                 if (
                     not isinstance(error, LibrusError)
                     or error.kind is not ErrorKind.UNKNOWN_DELIVERY
@@ -1286,8 +1278,7 @@ class AccountClient:
             outcome = ErrorKind.TIMEOUT
             raise LibrusError(ErrorKind.TIMEOUT) from None
         except Exception:
-            # A custom transport must not leak private exception text or
-            # produce a misleading success diagnostic at this owner boundary.
+            # Why: a custom transport's exception text may be private.
             outcome = ErrorKind.CONNECTION
         finally:
             _READ_STATUS.reset(status_token)
@@ -1309,7 +1300,7 @@ class AccountClient:
         self, *, budget: RequestBudget | None = None, max_age_seconds: float = 0.0
     ) -> Identity:
         async def fetch(budget: RequestBudget, fresh_login: bool) -> Identity:
-            # A login already read the identity; reading it again is wasted.
+            # Why: a login already read the identity.
             if not fresh_login:
                 self._identity = await self._fetch_identity(budget)
             return self._session_identity()
@@ -1478,9 +1469,7 @@ class AccountClient:
             except SessionExpiredError as error:
                 if not (fresh_login and error._logged_out_page):
                     raise
-                # A session just signed in still gets the logged-out page: the
-                # module is off for this login, and the request ended the
-                # session (librus-mcp#136), so the next read signs in again.
+                # Why: see docs/adr/0003-logged-out-page-as-session-expiry.md
                 self._invalidate()
                 raise LibrusError(ErrorKind.VIEW_DISABLED) from error
             return Justifications(
@@ -1905,8 +1894,7 @@ class AccountClient:
         )
 
         async def fetch(budget: RequestBudget, _: bool) -> MessageContent:
-            # An upstream read effect can occur even if dispatch, parsing or
-            # cancellation later fails. Never retain pre-open mailbox summaries.
+            # Why: the read effect may land even if this call later fails.
             if reference.folder is MessageFolder.RECEIVED:
                 for key in tuple(self._cache):
                     if isinstance(key, tuple) and key[0] == "messages_received":
@@ -2109,7 +2097,7 @@ class AccountClient:
         if budget is not None:
             budget._bind_loop()
             budget.remaining_seconds()
-        # Resolve policy before admission so a lookup failure cannot leak a slot.
+        # Why: resolved before admission, so a lookup failure cannot leak a slot.
         retry_safe = ENDPOINTS[endpoint or operation].retry_safe
         self._admit_operation()
         flight_key = (key, max_age, budget)
@@ -2139,7 +2127,7 @@ class AccountClient:
         finally:
             flight.waiters -= 1
             if flight.waiters == 0:
-                # Remove before joining so new callers never inherit cancellation.
+                # Why: removed before joining, so no new caller inherits cancellation.
                 if self._flights.get(flight_key) is flight:
                     del self._flights[flight_key]
                 if not flight.task.done() and not flight.task.cancelling():
@@ -2212,8 +2200,7 @@ class AccountClient:
         sink = self._service._diagnostic_sink
         if sink is None:
             return
-        # Diagnostics must never replace an operation result or expose errors
-        # from caller-supplied sinks.
+        # Why: a caller's sink must never replace a result or expose its errors.
         try:
             sink(event)
         except Exception:
@@ -2242,8 +2229,7 @@ class AccountClient:
                     error.kind,
                 )
             raise
-        # Reinsert so iteration order follows refresh time: eviction then drops
-        # the least recently refreshed entry, not the one just read again.
+        # Why: reinserted, so eviction drops the least recently refreshed entry.
         self._cache.pop(key, None)
         self._cache[key] = (time.monotonic(), result)
         if len(self._cache) > ACCOUNT_RESULT_CACHE_SIZE:
@@ -2324,9 +2310,7 @@ class AccountClient:
                     )
                 ):
                     raise
-                # Synergia's answer to a session it no longer knows. A read
-                # with an account effect (mark-read) is not repeated: it fails
-                # as an unrecovered expiry and the next call signs in.
+                # Why: see docs/adr/0003-logged-out-page-as-session-expiry.md
                 expired = SessionExpiredError(ErrorKind.SESSION_EXPIRED)
                 expired._logged_out_page = ENDPOINTS[endpoint].side_effect in (
                     SideEffect.NONE,
@@ -2575,9 +2559,7 @@ class AccountClient:
         except LibrusError as error:
             if error.kind is not ErrorKind.ACCESS_DENIED:
                 raise
-            # A refused gateway route is this school's gateway, not the login:
-            # it must not put every grade view, notifications included, into
-            # the access-denied cooldown.
+            # Why: a refused gateway route is the school's, not the login's denial.
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY) from None
 
     async def _gateway_reads(
@@ -2647,7 +2629,7 @@ class AccountClient:
             reference=identifier,
             content_type=JSON,
         )
-        self._metadata.pop(key, None)  # refresh order, as in _cached
+        self._metadata.pop(key, None)  # Why: refresh order, as in _cached
         self._metadata[key] = time.monotonic(), value
         if len(self._metadata) > ATTENDANCE_METADATA_CACHE_SIZE:
             del self._metadata[next(iter(self._metadata))]
@@ -2666,14 +2648,11 @@ class AccountClient:
                 await self._page(endpoint, budget, parser, content_type=JSON)
             )
         except LibrusError as error:
-            # An unavailable or unexpected collection degrades to the original
-            # per-reference lookups for this call only; the next call reads the
-            # collection again. Deadlines, budgets, cancellation and session
-            # failures still propagate. Only parsed maps are cached.
+            # Why: a failed collection falls back to per-reference lookups, uncached.
             if error.kind not in _METADATA_MAP_FALLBACK:
                 raise
             if error.kind is ErrorKind.LIMIT:
-                budget.check()  # An exhausted caller budget is not a large collection.
+                budget.check()  # Why: a spent budget is not a large collection.
             return MappingProxyType({})
         self._metadata_maps[endpoint] = time.monotonic(), value
         return value
@@ -2694,10 +2673,7 @@ class AccountClient:
             budget,
         )
         lessons = dict.fromkeys(row.lesson_id for row in rows)
-        # Two collection reads keep the request count independent of how many
-        # lessons and subjects a student has; the attendance row cap bounds
-        # both (#199). References absent from a collection resolve one request
-        # each, so fail before spending the budget on lookups it cannot finish.
+        # Why: two collection reads keep the request count flat (#199).
         lesson_map = (
             await self._metadata_map("attendance_lessons", budget) if lessons else {}
         )
@@ -2740,8 +2716,7 @@ class AccountClient:
                 )
             )
         if failures and not items:
-            # Nothing resolved: a failing route, not a missing reference. A
-            # successful all-unresolved result would hide it and be cached.
+            # Why: nothing resolved means a failing route, not missing references.
             raise failures[0]
         return SubjectFrequencies(
             self._session_identity(),
@@ -2796,8 +2771,7 @@ class AccountClient:
         if 300 <= response.status < 400:
             if self._is_module_unavailable_redirect(response):
                 raise LibrusError(ErrorKind.MODULE_UNAVAILABLE)
-            # A redirect proves expiry only when it targets a login route.
-            # Other redirects must not trigger a new credential submission.
+            # Why: only a login-route redirect may trigger a new credential submission.
             if self._is_login_redirect(response):
                 raise LibrusError(ErrorKind.SESSION_EXPIRED)
             raise LibrusError(ErrorKind.ACCESS_DENIED)
@@ -2872,8 +2846,7 @@ class AccountClient:
             current_url = (
                 urlsplit(response.url)._replace(query="", fragment="").geturl()
             )
-            # A portal redirect already established API-side cookies. Fetch the
-            # form only when that hop did not land on its exact approved route.
+            # Why: a portal redirect may already have set the API-side cookies.
             if current_url != form_url:
                 response = await self._transport.request("login_authorization", budget)
                 await self._redirects(response, budget)

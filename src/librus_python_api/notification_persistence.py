@@ -274,8 +274,7 @@ class NotificationStore(_SQLiteStore):
             await self._io(lambda: self._lock_context(identifier, held))
             yield
         finally:
-            # A resource-release syscall, not a new queued storage operation.
-            # The acquisition worker is joined before this point, even on cancel.
+            # Why: a release syscall; the acquiring worker is already joined.
             if held:
                 if self._windows_directory is not None:
                     from librus_python_api._windows_filesystem import release_lock
@@ -333,8 +332,7 @@ class NotificationStore(_SQLiteStore):
         async def read() -> NotificationRecoveryStatus:
             return await self._io(lambda: self._recovery(context)[0])
 
-        # The SQLite transaction supplies a consistent snapshot. A read does not
-        # need workflow exclusion or a new per-context lock file/registration.
+        # Why: a SQLite transaction is a consistent snapshot; no lock is needed.
         return await self._owned(read)
 
     async def pending_batch(
@@ -463,8 +461,7 @@ class NotificationStore(_SQLiteStore):
                     for value in events[: raw[2]]
                 }
                 if removed & protected:
-                    # Prefix membership proves acknowledged cursor progress during
-                    # archive import. Retain it until the raw receipt is drained.
+                    # Why: during import this prefix proves acknowledged progress.
                     raise LibrusError(ErrorKind.INVALID_INPUT)
             after = replace(
                 state,
@@ -723,7 +720,7 @@ class NotificationStore(_SQLiteStore):
             self._validate_contents(connection)
             delivery = self._delivery(connection, context)
             if self._state(connection, context.identifier)[1] == receipt:
-                # A late acknowledgement retry must leave a newer batch intact.
+                # Why: a late acknowledgement retry must leave a newer batch intact.
                 return
             if delivery is None:
                 raise LibrusError(ErrorKind.INVALID_INPUT)
@@ -817,8 +814,7 @@ class NotificationStore(_SQLiteStore):
             pending = await self._io(lambda: self._bootstrap(context, state, items))
             return NotificationBootstrapResult(True, (), pending)
 
-        # Registration belongs to the import commit, not the lock acquisition.
-        # A failed import must not consume a context slot or create seen state.
+        # Why: a failed import must not take a context slot or create seen state.
         return await self._transaction(context, restore, register=False)
 
     def _bootstrap(
@@ -1011,7 +1007,7 @@ class NotificationStore(_SQLiteStore):
                 batch.context != source_context
                 or delivery["raw_identifier"] != source_raw
             ):
-                # Ordinary-only batches may coexist with pending raw recovery.
+                # Why: ordinary-only batches may coexist with pending raw recovery.
                 if (
                     batch.context != source_context
                     or delivery["raw_identifier"] is not None
@@ -1045,7 +1041,7 @@ class NotificationStore(_SQLiteStore):
         self._rebind_archive(record, context)
         with self._connection() as connection:
             self._validate_contents(connection)
-            # Import is empty-target only, never a silent history reset.
+            # Why: an import into a used store would silently reset its history.
             self._require_empty(connection, self._context_key(context.identifier))
             state = restore_state(
                 dump(record["state"], self.limits.state_bytes),
@@ -1209,8 +1205,7 @@ class NotificationStore(_SQLiteStore):
             )
             if raw["total"] != len(events):
                 raise LibrusError(ErrorKind.PARSE)
-            # Acknowledged progress marks every event before the cursor seen; an
-            # unseen one there would be skipped without ever being delivered.
+            # Why: an unseen event before the cursor would never be delivered.
             state, _ = self._state(connection, context.identifier)
             seen = {
                 identifier

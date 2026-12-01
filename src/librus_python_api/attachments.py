@@ -206,7 +206,7 @@ class AttachmentStream(AsyncIterator[bytes]):
             self._error = ErrorKind.CLOSED
             outcome = "cancelled"
         except Exception:
-            # Never attach URL-bearing exceptions from a custom transport.
+            # Why: a custom transport's exception may carry a URL; never attach it.
             self._error = outcome = ErrorKind.CONNECTION
         finally:
             if self._error is not None:
@@ -231,7 +231,7 @@ class AttachmentStream(AsyncIterator[bytes]):
 
     def _finished(self, task: asyncio.Task[None]) -> None:
         self._client._service._tasks.discard(task)
-        # Cancellation can happen before the worker's first instruction.
+        # Why: cancellation can happen before the worker's first instruction.
         self._release()
         if task.cancelled():
             self._error = ErrorKind.CLOSED

@@ -57,8 +57,7 @@ def _recipient_receipts(
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     result = []
     total = 0
-    # Rows are recipient/status, or recipient/class/status when the page adds
-    # the class-label column; one table never mixes the two.
+    # Why: some pages add a class column; one table never mixes the two widths.
     width = len(cells(table_rows[1]))
     for row in table_rows[1:]:
         columns = cells(row)
@@ -167,8 +166,7 @@ def _attachments(
             continue
         if "pobierz_zalacznik" in element.get("href", ""):
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
-        # Markers live in download-icon handlers. They are parsed as data only,
-        # never evaluated, requested or exposed as arbitrary authenticated URLs.
+        # Why: handlers are data; never evaluated, requested or exposed as URLs.
         handler = element.get("onclick", "")
         if "pobierz_zalacznik" not in handler:
             continue

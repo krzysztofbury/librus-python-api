@@ -112,15 +112,13 @@ def tooltip_fields(
         raise LibrusError(ErrorKind.LIMIT)
     result: dict[str, str] = {}
     last: str | None = None
-    # Fields and lines are bounded apart: free text may span more lines than
-    # there are fields, and blank lines count toward neither (librus-mcp#136).
+    # Why: free text may span more lines than fields (librus-mcp#136).
     chunks = [
         chunk for chunk in re.split(r"<br\s*/?>|\n", title, flags=re.I) if chunk.strip()
     ]
     if len(chunks) > GRADE_MAX_METADATA_LINES:
         raise LibrusError(ErrorKind.LIMIT)
     lines = [tooltip_line(chunk) for chunk in chunks]
-    # Start of the closing run of known-label lines, such as Kategoria, Data.
     closing = len(lines)
     while closing and _known_label(lines[closing - 1]):
         closing -= 1
@@ -137,8 +135,7 @@ def tooltip_fields(
             )
             and (
                 not separator
-                # Teacher text holding a colon inside a labelled free-text field
-                # such as `Komentarz` (librus-mcp#136): no Librus label, so text.
+                # Why: a colon in teacher text, as in `Komentarz` (librus-mcp#136).
                 or (
                     not unknown_multiline
                     and last in multiline
@@ -169,7 +166,7 @@ def _known_label(line: str) -> bool:
 
 def tooltip_line(chunk: str) -> str:
     """One tooltip line's text, whitespace normalized."""
-    # Tooltips are HTML inside an attribute; parse markup only where present.
+    # Why: tooltips are HTML inside an attribute.
     if "<" in chunk:
         return text(parse_html_document(chunk.encode()))
     return " ".join(chunk.split())
@@ -185,7 +182,6 @@ def civil_date(value: str | None) -> date:
     except ValueError:
         pass
     else:
-        # A label must name the date's own weekday, as for homework dates.
         if match[2] is None or match[2] in CIVIL_DATE_WEEKDAY_LABELS[day.weekday()]:
             return day
     raise LibrusError(ErrorKind.PARSE)

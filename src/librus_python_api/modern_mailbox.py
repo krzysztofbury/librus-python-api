@@ -41,8 +41,7 @@ MAX_TOTAL_MESSAGES = 50000
 
 
 def identifier(value: Any) -> str:
-    # Modern message/attachment IDs are an explicit bounded compatibility policy;
-    # directory identifiers remain independently validated strict strings.
+    # Why: message and attachment IDs come as integers or strings; directory IDs not.
     if type(value) is int and 0 < value < 10**64:
         value = str(value)
     if type(value) is not str or re.fullmatch(r"[0-9]{1,64}", value) is None:
@@ -104,7 +103,7 @@ def _summary(
         folder is MessageFolder.RECEIVED and "readDate" not in data
     ):
         raise LibrusError(ErrorKind.PARSE)
-    # The observed outbox omits readDate. No recipient receipt is inferred.
+    # Why: the observed outbox omits readDate; no recipient receipt is inferred.
     read = data.get("readDate")
     read_at = None if read in (None, "") else _date(read)
     return ModernMessageSummary(
@@ -136,8 +135,7 @@ def parse_page(
     in_progress = data.get("archivingInProgress", False)
     if type(in_progress) is not bool:
         raise LibrusError(ErrorKind.PARSE)
-    # Live archive pages report true while listing normally; it is a status
-    # flag there. The current mailbox has never shown it.
+    # Why: live archive pages report it while listing; the inbox never has.
     if in_progress and not archived:
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     entries, total = data["data"], data["total"]
@@ -294,7 +292,7 @@ def parse_content(body: bytes, reference: ModernMessageReference) -> ParsedConte
     entries = content.get("attachments")
     if not isinstance(entries, list) or len(entries) > MESSAGE_MAX_ATTACHMENTS:
         raise LibrusError(ErrorKind.PARSE)
-    # Detail responses do not carry the mailbox's isAnyFileAttached field.
+    # Why: detail responses lack the mailbox's isAnyFileAttached field.
     has_attachment = content.get("isAnyFileAttached", bool(entries))
     if type(has_attachment) is not bool or has_attachment != bool(entries):
         raise LibrusError(ErrorKind.PARSE)
@@ -486,8 +484,7 @@ async def collect(
         if page >= 1000:
             raise LibrusError(ErrorKind.LIMIT)
         if len(items) >= limit or pages == max_pages:
-            # At a page boundary, preserve the previous fingerprint for repeated
-            # page rejection; only a mid-page cursor claims its current fingerprint.
+            # Why: only a mid-page cursor may claim the current page's fingerprint.
             return (
                 tuple(items),
                 pages,
@@ -575,7 +572,7 @@ def parse_correspondents(
             raise LibrusError(ErrorKind.PARSE)
         first = _name(entry.get(f"{role}FirstName"))
         last = _name(entry.get(f"{role}LastName"))
-        # Institutional senders can carry a single name part; never both empty.
+        # Why: institutional senders can carry a single name part.
         if not (first.strip() or last.strip()):
             raise LibrusError(ErrorKind.PARSE)
         reference = ModernCorrespondentReference(

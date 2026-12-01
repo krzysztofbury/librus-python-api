@@ -26,8 +26,7 @@ from librus_python_api.parsers import parse_page
 
 _DAY = r"([0-9]{4}-[0-9]{2}-[0-9]{2})"
 _RANGE = re.compile(rf"od {_DAY} do {_DAY}")
-# "lekcja" (one lesson) and "lekcje" were observed; "lekcji" is Polish for
-# five or more and is accepted with them.
+# Why: "lekcja" and "lekcje" were observed; "lekcji" is the Polish 5+ form.
 _ONE_DAY = re.compile(rf"{_DAY}, lekcj[aei]: ([0-9]{{1,2}}(?:, [0-9]{{1,2}})*)")
 _SENT = re.compile(rf"{_DAY} ([0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}})")
 _STATUS = re.compile(r"(\S+)(?: \((.+)\))?")
@@ -90,7 +89,7 @@ def _window(document: html.HtmlElement) -> tuple[date, date]:
         chosen = [
             o.get("value") for o in select.iter("option") if "selected" in o.attrib
         ]
-        # A list narrowed to one status would be a silently partial result.
+        # Why: a list narrowed to one status would be a silently partial result.
         if any(value not in (None, "", "0") for value in chosen):
             raise _fail(ErrorKind.UNSUPPORTED_CAPABILITY)
     return days[0], days[1]
@@ -142,8 +141,7 @@ def _status(text: str) -> tuple[JustificationStatus, str | None]:
 
 
 def _has_content(cell: html.HtmlElement) -> bool:
-    # The attachment cell was empty on every observed entry; its filled markup
-    # is unknown, so only its presence is reported and nothing is followed.
+    # Why: a filled attachment cell was never observed, so nothing is followed.
     return len(cell) > 0 or bool((cell.text or "").strip())
 
 

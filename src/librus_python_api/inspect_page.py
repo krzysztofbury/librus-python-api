@@ -32,7 +32,7 @@ NOTICE = (
 
 
 def _grades(body: bytes) -> dict[str, int]:
-    # Every grade view also checks the new-schema table, as `grades()` does.
+    # Why: `grades()` also checks the new-schema table in every grade view.
     records, table = parse_grade_page(body)
     return {
         "numeric": sum(1 for g in records.numeric if g.point_grade_id is None),
@@ -72,8 +72,7 @@ PARSERS: dict[str, Callable[[bytes], dict[str, int]]] = {
     "profile": _profile,
     "justifications": _justifications,
 }
-# macOS TextEdit saves a viewed page source as a new document holding the
-# source as text, not the page itself.
+# Why: macOS TextEdit saves a viewed page source as text in a new document.
 _TEXT_EXPORT = re.compile(rb'<meta name="Generator" content="Cocoa HTML Writer"', re.I)
 
 
@@ -83,7 +82,7 @@ def inspect(parser: str, body: bytes) -> tuple[bool, list[str]]:
     try:
         body.decode("utf-8")
     except UnicodeDecodeError:
-        # Synergia serves UTF-8; another encoding is a saving problem, not a layout.
+        # Why: Synergia serves UTF-8; another encoding is a saving problem.
         lines.append("FAILED input: the file is not UTF-8; save the page as UTF-8")
         return False, lines
     if _TEXT_EXPORT.search(body[:4096]):
@@ -93,7 +92,7 @@ def inspect(parser: str, body: bytes) -> tuple[bool, list[str]]:
         )
         return False, lines
     if not re.search(rb"<html[\s>]", body[:4096], re.I):
-        # A copied table (outerHTML) is a fragment; parsers expect a page.
+        # Why: a copied table (outerHTML) is a fragment; parsers expect a page.
         body = b"<!doctype html><html><body>" + body + b"</body></html>"
         lines.append("input: fragment, wrapped in a page")
     try:
@@ -103,7 +102,7 @@ def inspect(parser: str, body: bytes) -> tuple[bool, list[str]]:
         lines.extend(f"  at {site}" for site in failure_frames(error, limit=12))
         lines.append(describe_failure(error) or "no page structure available")
         return False, lines
-    except Exception as error:  # A parser bug is reported, never its message.
+    except Exception as error:  # Why: a parser bug's message may hold page text.
         lines.append(f"FAILED unexpected {type(error).__name__}")
         lines.extend(f"  at {site}" for site in failure_frames(error, limit=12))
         lines.append(describe_failure(error) or "no page structure available")

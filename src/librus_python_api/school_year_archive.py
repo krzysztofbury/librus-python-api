@@ -402,8 +402,7 @@ def _check_nesting(table: html.HtmlElement, *, chart_trailer: bool = False) -> N
     nested = [node for node in table.iter("table") if node is not table]
     if not nested:
         return
-    # Live HTML nests the post-footer charts in a stray opening table. Permit
-    # that single rowless trailing container, never nested tabular data.
+    # Why: live HTML nests the post-footer charts in a stray opening table.
     if not chart_trailer or len(nested) != 1:
         _fail(ErrorKind.PARSE)
     trailer = nested[0]

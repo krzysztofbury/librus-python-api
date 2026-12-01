@@ -73,8 +73,7 @@ def validate_max_bytes(max_bytes: int) -> None:
 
 def signed_attachment_key(location: str, connection: ConnectionSettings) -> str:
     """Only an exact absolute official destination or explicitly configured loopback."""
-    # Controls make parsing ambiguous; other encoding characters are judged only
-    # after origin/scheme/userinfo, so a foreign destination is always a denial.
+    # Why: controls make parsing ambiguous; a foreign destination is always a denial.
     if (
         type(location) is not str
         or not 1 <= len(location) <= ATTACHMENT_MAX_LOCATION_LENGTH

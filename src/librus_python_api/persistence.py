@@ -294,8 +294,7 @@ class PersistenceStore(_SQLiteStore):
                     finishing=True,
                 )
             except LibrusError as error:
-                # LIMIT means "stopped before upstream work"; after a claim the
-                # send may have been dispatched and the claim stays uncertain.
+                # Why: LIMIT means no upstream work, but a claimed send may be out.
                 if error.kind is not ErrorKind.LIMIT:
                     raise
                 raise LibrusError(ErrorKind.STORAGE) from None

@@ -64,8 +64,7 @@ class LibrusError(Exception):
     def __new__(cls, kind: ErrorKind) -> "LibrusError":
         if not isinstance(kind, ErrorKind):
             raise TypeError("kind must be an ErrorKind")
-        # Preserve the foundation constructor while routing all failures through
-        # the same closed factory registry. Callers can catch specific subclasses.
+        # Why: LibrusError(kind) must still build the kind's catchable subclass.
         concrete = _ERROR_TYPES[kind] if cls is LibrusError else cls
         if concrete is not _ERROR_TYPES[kind]:
             raise TypeError("Exception class and kind must agree")
@@ -98,10 +97,9 @@ class AccountActionRequiredError(LibrusError):
 
 
 class SessionExpiredError(LibrusError):
-    # Library-private provenance only; never attach a URL, body or credentials.
+    # Why: private provenance only; never a URL, body or credentials.
     _messages_origin = False
-    # Inferred from a page without the logged-in menu, not from a 401 or a
-    # login redirect; a fresh session getting the same page is a layout.
+    # Why: see docs/adr/0003-logged-out-page-as-session-expiry.md
     _logged_out_page = False
 
 
@@ -145,14 +143,12 @@ class OperationTimeoutError(LibrusError):
 
 
 class LimitError(LibrusError):
-    # Library-private: the bound was the cookie count and the jar was emptied,
-    # so the session behind it is gone.
+    # Why: private; the cookie-count bound emptied the jar, so the session is gone.
     _cookies_cleared = False
 
 
 class ParseError(LibrusError):
-    # Library-private: where a JSON envelope failed validation, as wire field
-    # names, list indexes and pydantic error types only (`wire_failure`).
+    # Why: private; only wire field names, indexes and pydantic error types.
     _wire_failure: str | None = None
 
 

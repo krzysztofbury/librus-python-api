@@ -1,6 +1,6 @@
 """Independent bounded async client. General live compatibility is unqualified."""
 
-# Before the imports: config reads it for the User-Agent.
+# Why: set before the imports, since config reads it for the User-Agent.
 __version__ = "1.12.1"
 
 from librus_python_api.attachments import AttachmentStream, ModernAttachmentStream

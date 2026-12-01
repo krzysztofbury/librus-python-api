@@ -23,8 +23,7 @@ class ParserPool:
     ) -> T:
         if len(body) > self._max_bytes:
             raise LibrusError(ErrorKind.LIMIT)
-        # Service admission bounds waiting coroutines; acquire before submit so
-        # the executor never develops an unbounded hidden queue.
+        # Why: acquiring before submit keeps the executor from a hidden queue.
         async with self._slots:
             budget.remaining_seconds()
             if self._executor is None:
@@ -37,8 +36,7 @@ class ParserPool:
             try:
                 result = await asyncio.shield(future)
             except asyncio.CancelledError:
-                # Threads cannot be preempted. Pure parsing cannot mutate session
-                # state; release the slot only after actual bounded completion.
+                # Why: a thread cannot be preempted; its slot is held until it ends.
                 await join_owned(future)
                 raise
             budget.remaining_seconds()

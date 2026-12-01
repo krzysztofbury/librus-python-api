@@ -50,11 +50,11 @@ from librus_python_api.models import DescriptiveGrade, GradeKind, GradeRecords
 from librus_python_api.parsers import decode_json, parse_page
 
 _WIRE = ConfigDict(strict=True, extra="ignore", hide_input_in_errors=True)
-# Identifiers placed in a request path use the strict transport pattern.
+# Why: an identifier placed in a request path must match the transport pattern.
 _PathIdentifier = Annotated[
     str, Field(pattern="^" + DESCRIPTIVE_IDENTIFIER.pattern + "$")
 ]
-# Identifiers only used for lookups stay opaque, bounded strings.
+# Why: identifiers only used for lookups stay opaque.
 _Reference = Annotated[str, Field(min_length=1, max_length=128)]
 _Name = Annotated[str, Field(max_length=DESCRIPTIVE_MAX_NAME_LENGTH)]
 _Text = Annotated[str, Field(max_length=GRADE_MAX_METADATA_LENGTH)]
@@ -78,7 +78,7 @@ class _UserInfoWire(BaseModel):
     @field_validator("IdentifierOfStudentAssignedWithUser", mode="before")
     @classmethod
     def empty_is_absent(cls, value: Any) -> Any:
-        # The page script treats an empty assignment as the user's own grades.
+        # Why: the page script treats an empty assignment as the user's own grades.
         return None if value == "" else value
 
 
@@ -204,7 +204,6 @@ def _check_pagination(
     if not isinstance(member, dict):
         raise LibrusError(ErrorKind.PARSE)
     limit, page, total = member.get("limit"), member.get("page"), member.get("total")
-    # `type(...) is int` rejects booleans, strings and floats.
     if type(limit) is not int or type(page) is not int or type(total) is not int:
         raise LibrusError(ErrorKind.PARSE)
     if limit < 1 or total < received:
@@ -247,7 +246,7 @@ def _day(value: str) -> date:
 def parse_partial_grades(body: bytes) -> tuple[PartialGrade, ...]:
     data = _decode_collection(body, "data", GRADE_MAX_RECORDS)
     wire = _validate(_PartialGradesWire, data)
-    # Returning the first page alone would be a silently partial result.
+    # Why: the first page alone would be a silently partial result.
     _check_pagination(data, len(wire.data), required=True)
     return tuple(
         PartialGrade(
@@ -273,7 +272,7 @@ def parse_gateway_subjects(body: bytes) -> Mapping[str, GatewaySubject]:
     numeric: set[int] = set()
     for item in wire.data:
         if item.identifier in result or item.numericIdentifier in numeric:
-            # Two rows for one subject are never resolved by choosing one.
+            # Why: two rows for one subject are never resolved by choosing one.
             raise LibrusError(ErrorKind.PARSE)
         if item.numericIdentifier is not None:
             numeric.add(item.numericIdentifier)
@@ -386,7 +385,7 @@ def _detail_grades(cell: html.HtmlElement) -> dict[int, _Grades]:
             if any(texts) or any(len(item) for item in cells):
                 raise unsupported
         elif unscoped:
-            # Nothing may follow the marker that stands for both periods.
+            # Why: the marker stands for both periods, so nothing may follow it.
             raise unsupported
         elif len(cells) == 1 and texts[0] in DESCRIPTIVE_PERIOD_LABELS:
             period = DESCRIPTIVE_PERIOD_LABELS[texts[0]]
@@ -453,9 +452,7 @@ def read_descriptive_table(document: html.HtmlElement) -> DescriptiveTable | Non
     ]
     if not tables:
         return None
-    # Observed live (2026-10-28): an unclosed, row-less table of the same class
-    # precedes the real one, so HTML parsing nests the rest of the page in it.
-    # Only a table with subject rows of its own counts.
+    # Why: live (2026-10-28) an unclosed empty twin precedes and nests the table.
     populated = [
         table
         for table in tables
@@ -471,8 +468,7 @@ def read_descriptive_table(document: html.HtmlElement) -> DescriptiveTable | Non
         for row in markup.rows(tables[0])
         if DESCRIPTIVE_DETAILS_ROW_CLASS in _classes(row)
     ]
-    # Detail rows the page script fills from the gateway are empty; filled
-    # ones hold a table and belong to the box layout.
+    # Why: rows the script fills are empty; filled ones belong to the box layout.
     rendered = any(next(row.iter("table"), None) is not None for row in detail_rows)
     details: dict[str, dict[int, _Grades]] = {}
     if rendered:
@@ -503,14 +499,12 @@ def read_descriptive_table(document: html.HtmlElement) -> DescriptiveTable | Non
             boxes = [_box_grades(cell) for cell in semesters]
             if boxes[0] is None or boxes[1] is None:
                 raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
-            # The detail row must list exactly the grades the boxes show; any
-            # other grade there would be dropped.
+            # Why: any grade the boxes do not show would be dropped.
             if details.pop(identifier, None) != {1: boxes[0], 2: boxes[1]}:
                 raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
             filled = True
         else:
-            # A filled cell is bare text: no attributes and no markup, so a
-            # renamed or moved script hook never passes as a filled table.
+            # Why: a renamed or moved script hook must not pass as a filled cell.
             filled = all(
                 not cell.attrib
                 and markup.text(cell)
@@ -538,14 +532,12 @@ def read_descriptive_table(document: html.HtmlElement) -> DescriptiveTable | Non
             raise LibrusError(ErrorKind.LIMIT)
         students.add(row.get("data-user_id"))
     if len(students) > 1:
-        # One page shows one student; rows of several students are unknown.
+        # Why: one page shows one student; rows of several are unknown.
         raise LibrusError(ErrorKind.PARSE)
     if len(layouts) > 1 or details:
-        # Mixed layouts, or a filled detail row without its subject row.
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     if not rendered and layouts == {True} and detail_rows:
-        # Empty detail rows are what the page script fills from the gateway; a
-        # bare-text table that still has them may also have gateway grades.
+        # Why: a bare-text table with empty detail rows may hold gateway grades.
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     return DescriptiveTable(MappingProxyType(subjects), layouts == {True})
 

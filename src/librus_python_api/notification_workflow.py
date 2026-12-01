@@ -130,11 +130,11 @@ class NotificationWorkflow:
             if uncertain:
                 raise LibrusError(ErrorKind.CHECKPOINT)
             if not consume:
-                # Nothing is read before the caller agrees to consume new events.
+                # Why: nothing is read before the caller agrees to consume events.
                 raise LibrusError(ErrorKind.CONSENT_REQUIRED)
         state = await store._io(lambda: store._read_state(context.identifier))
         ordinary = await self._ordinary(categories, window, budget)
-        # Validate whole ordinary results and state capacity before consuming.
+        # Why: check whole results and capacity before consuming anything.
         items = self._new_items(ordinary, state)
         if len(items) > store.limits.batch_items:
             raise LibrusError(ErrorKind.LIMIT)

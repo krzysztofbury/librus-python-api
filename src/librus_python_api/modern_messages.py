@@ -55,8 +55,7 @@ def _identifier(value: Any) -> str:
 def parse_modern_identity(body: bytes) -> ModernAccountData:
     data = _object(decode_json(body))
     raw_identifier = data.get("accountId")
-    # Identity alone independently returned a JSON integer. Keep recipient IDs
-    # strict and reject bool/float/negative/oversized values before normalization.
+    # Why: only the identity read returned a JSON integer; recipient IDs stay strict.
     if type(raw_identifier) is int and 0 <= raw_identifier < 10**64:
         raw_identifier = str(raw_identifier)
     identifier = _identifier(raw_identifier)
@@ -212,8 +211,7 @@ def _employee_recipients(
             raise LibrusError(ErrorKind.PARSE)
         seen.add(identifier)
         label = _label(leaf["label"])
-        # Availability is exposed as inert bounded JSON, not invented permission,
-        # work-hours or delivery semantics. It never changes the send payload.
+        # Why: its meaning is unknown, so it stays inert JSON outside the payload.
         availability = leaf.get("availabilityStatus")
         try:
             encoded = (
@@ -291,7 +289,7 @@ def parse_teacher_subjects(body: bytes) -> tuple[ModernTeacherSubject, ...]:
         if type(raw) is int and 0 < raw < 10**64:
             raw = str(raw)
         item = ModernTeacherSubject(_identifier(raw), _label(value.get("subject")))
-        # Live lists can repeat an identical pair; the copy adds nothing.
+        # Why: live lists can repeat an identical pair.
         if item not in items:
             items.append(item)
     if sum(len(item.subject) for item in items) > MODERN_MAX_TOTAL_TEXT:

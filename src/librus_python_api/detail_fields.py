@@ -5,8 +5,7 @@ from typing import Literal
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from librus_python_api.models import DetailField, DetailFieldKey
 
-# School labels are recorded in contracts/school-reads.md. Attendance labels
-# are the narrowly established date/topic fields, not inferred tooltip fields.
+# Why: labels as in contracts/school-reads.md; attendance only the date and topic.
 _KEYS: dict[str, dict[str, DetailFieldKey]] = {
     "agenda": {
         "data": "date",
