@@ -91,6 +91,7 @@ from librus_python_api.gateway_grades import (
     parse_token_info,
     parse_user_info,
 )
+from librus_python_api.grade_detail import parse_grade_detail
 from librus_python_api.grade_parsers import parse_final_grades
 from librus_python_api.homework_range import HomeworkAccumulator
 from librus_python_api.justifications import parse_justifications
@@ -116,6 +117,7 @@ from librus_python_api.models import (
     FinalGrades,
     GatewayAttendance,
     GatewayAttendanceRecord,
+    GradeDetail,
     GradeRecords,
     Grades,
     GradeView,
@@ -1431,6 +1433,37 @@ class AccountClient:
                 for item in result.records.behaviour_points
                 if (entries := tuple(e for e in item.entries if within(e.day)))
             ),
+        )
+
+    async def grade_detail(
+        self,
+        grade_id: str,
+        *,
+        budget: RequestBudget | None = None,
+        max_age_seconds: float = 0.0,
+    ) -> GradeDetail:
+        """Read one ordinary grade's own detail page by its numeric `grade_id`.
+
+        Its `Komentarz` is the full comment that the grades list tooltip cuts
+        to about 100 characters (`comment_truncated`). One GET per call; the
+        grades read never requests it.
+        """
+        if type(grade_id) is not str or not NUMERIC_ID.fullmatch(grade_id):
+            raise LibrusError(ErrorKind.INVALID_INPUT)
+
+        async def fetch(budget: RequestBudget, _: bool) -> GradeDetail:
+            fields = await self._page(
+                "grade_detail", budget, parse_grade_detail, reference=grade_id
+            )
+            return GradeDetail(
+                self._session_identity(),
+                grade_id,
+                fields,
+                self._observation("grade_detail"),
+            )
+
+        return await self._read(
+            ("grade_detail", grade_id), fetch, budget, max_age_seconds
         )
 
     async def class_free_days(

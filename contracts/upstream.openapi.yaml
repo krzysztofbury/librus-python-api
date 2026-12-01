@@ -942,7 +942,8 @@ paths:
         formative ID is computed, so stored record identities do not change.
         Grade IDs and correction brackets (1.9.0, librus-mcp#88): an ordinary
         grade anchor's /przegladaj_oceny/szczegoly/<digits> link is the
-        grade's own ID, recognised, never requested (no operation here). The
+        grade's own ID; grades never requests it (grade_detail reads it on
+        demand, 1.13.0). The
         all view wraps a corrected grade and its corrections in a bare span
         directly in the grade cell: text "[", two or more grade boxes in page
         order (original first), "]" as the last box's tail. Each bracket is
@@ -953,6 +954,9 @@ paths:
         point entries linking to /przegladaj_oceny/zachowanie_szczegoly/<id>
         are read into a separate typed value, never grades; the detail pages
         are recognised, never requested (no operation here).
+        A long tooltip Komentarz is cut by Librus to about 100 characters and
+        ends in an ellipsis; the record keeps that text and flags it
+        (comment_truncated); grade_detail has the full comment.
       requestBody:
         required: true
         content:
@@ -975,6 +979,38 @@ paths:
           $ref: '#/components/responses/Html'
         default:
           $ref: '#/components/responses/Failure'
+  /przegladaj_oceny/szczegoly/{id}:
+    get:
+      operationId: grade_detail
+      tags: [Grades]
+      summary: Read one ordinary grade's detail page by its numeric grade ID
+      x-origin: synergia
+      x-upstream-origin: https://synergia.librus.pl
+      x-side-effect: none
+      x-retry-safe: true
+      x-evidence: independently_observed
+      x-evidence-note: One owner-authorized read of a student login on 2026-12-01 (lengths and labels only) returned HTTP 200 with the field table described below; its Komentarz was 405 characters with line breaks and began with the tooltip text before the ellipsis. Original synthetic fixtures follow that structure. Row classes, a Waga row and other schools' variants were not observed.
+      description: |
+        Requested only when a caller asks (AccountClient.grade_detail); the
+        grades read never requests it. The ID is the digits of an ordinary
+        grade link (NumericGrade/DescriptiveGrade.grade_id). The page has
+        tables classed "decorated stretch", "stretch" and
+        "decorated medium center"; exactly one table whose classes include
+        decorated, medium and center holds the grade. Each of its rows outside
+        THEAD/TFOOT is one TH label and one TD value with no rowspan/colspan.
+        Labels are rendered text without a trailing colon, nonempty and unique;
+        Ocena is required. Observed labels in order: Ocena, Kategoria, Data,
+        Nauczyciel, Przedmiot, Licz do średniej (an image only, so an empty
+        value), Dodał, Komentarz. Any other unique label is kept. Values keep
+        BR line breaks and are never shortened. Limits: 32 rows, 1024
+        characters per label, 16384 per value. Any other layout fails.
+        Numeric IDs only; no URL/path/query input. Read-only, with bounded
+        safe expiry recovery, budgets and isolated per-login caches.
+      parameters: [{$ref: '#/components/parameters/NumericId'}]
+      security: [{SessionCookie: []}]
+      responses:
+        '200': {$ref: '#/components/responses/Html'}
+        default: {$ref: '#/components/responses/Failure'}
   /przegladaj_nb/uczen:
     post:
       operationId: attendance

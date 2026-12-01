@@ -265,7 +265,8 @@ Requested in krzysztofbury/librus-mcp#88.
   behaviour links and for entries without a link; at most one of `grade_id`,
   `formative_id` and `point_grade_id` is set. Like those, it is a computed
   property, not a field, so stored notification identities do not change.
-  The detail link is recognised, never requested.
+  `grades()` never requests the detail link; `grade_detail(grade_id)` reads
+  it on demand (see [full grade comments](#full-grade-comments-1130)).
 - `GradeRecords.corrections` holds one `GradeCorrection(subject, semester,
   grade_ids)` per correction bracket. In the all view Librus shows a corrected
   grade and its correction together as `[1 5]`; `grade_ids` lists them in page
@@ -288,6 +289,37 @@ Requested in krzysztofbury/librus-mcp#88.
   accepted. Comments inside a bracket are ignored. Failure diagnostics and
   `inspect_page grades` (its `corrections` count) show the brackets.
   See [correction brackets](contracts/grades.md#grade-ids-and-correction-brackets-190-librus-mcp88).
+
+### Full grade comments (1.13.0)
+
+Reported in #225. The grades list tooltip shortens a long comment to about 100
+characters ending in `…`; `grades()` returns it as Librus shows it.
+
+- `NumericGrade.comment_truncated` and `DescriptiveGrade.comment_truncated`
+  are `True` when `comment`, right-stripped, ends with `…` or `...`. Like
+  `grade_id`, they are computed properties, so stored notification identities
+  do not change.
+- `grade_detail(grade_id)` takes a numeric string (a record's `grade_id`),
+  sends one GET of the grade's detail page and returns
+  `GradeDetail(identity, grade_id, fields, observation)`: ordered
+  `(label, value)` pairs as the page shows them, labels without a trailing
+  colon, values with line breaks and never shortened.
+  `GradeDetail.comment` is the full `Komentarz` text, or `None` when the
+  page has none. Anything else than a numeric string is `INVALID_INPUT`
+  before any request. Results are cached per login and grade ID like other
+  detail reads.
+- Nothing calls it for you: read the detail of the grades whose
+  `comment_truncated` is `True`, one request each. See
+  [grade detail and full comments](contracts/grades.md#grade-detail-and-full-comments-1130-225)
+  and [ADR 0001](docs/adr/0001-grade-comments-on-demand.md).
+
+```python
+grades = await client.grades()
+for grade in grades.records.numeric:
+    if grade.comment_truncated and grade.grade_id is not None:
+        detail = await client.grade_detail(grade.grade_id)
+        full_comment = detail.comment
+```
 
 ### Behaviour points (1.10.0)
 

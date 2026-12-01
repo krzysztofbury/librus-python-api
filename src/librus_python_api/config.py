@@ -434,6 +434,14 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 False,
                 Evidence.INDEPENDENTLY_OBSERVED,
             ),
+            Endpoint(
+                "grade_detail",
+                "GET",
+                "/przegladaj_oceny/szczegoly/{id}",
+                SideEffect.NONE,
+                True,
+                Evidence.INDEPENDENTLY_OBSERVED,
+            ),
             # Gateway reads behind the grades page's new-schema descriptive
             # table. Routes and field names come from public client code and the
             # official page script; one authorized read parsed four records.
@@ -934,10 +942,14 @@ BEHAVIOUR_POINT_LABELS = frozenset(
 )
 # Recognition only: point-grade detail links are classified, never requested.
 POINT_GRADE_DETAIL_PATH_PREFIX = "/przegladaj_oceny_punktowe/szczegoly/"
-# Recognition only: an ordinary grade's own detail link gives its stable grade
-# ID (librus-mcp#88); the page is never requested. Formative links share this
-# prefix but have no digits-only rest, so they never yield a grade ID.
+# Why: a grade's stable ID (librus-mcp#88); formative links never yield one.
 GRADE_DETAIL_PATH_PREFIX = "/przegladaj_oceny/szczegoly/"
+GRADE_DETAIL_TABLE_CLASSES = frozenset({"decorated", "medium", "center"})
+GRADE_DETAIL_MAX_FIELDS = 32
+# Why: a detail comment is the full text the tooltip cuts at ~100 characters.
+GRADE_DETAIL_MAX_VALUE_LENGTH = 16384
+GRADE_DETAIL_REQUIRED_LABEL = "Ocena"
+GRADE_DETAIL_COMMENT_LABEL = "Komentarz"
 FORMATIVE_HEADERS = (
     "przedmiot",
     "ocena kształtująca",
