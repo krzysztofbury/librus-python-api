@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-## 1.13.1 (2026-12-01) - e-Justifications listed by a bare date
+## 1.13.2 (2026-12-01) - Release qualification on GitHub's ReFS runner drive
+
+1.13.1 was tagged but never published: its Windows qualification failed once
+GitHub began formatting the runners' D: drive with ReFS
+(actions/runner-images#15315), where `RUNNER_TEMP` lives and where the
+library, which stores state only on fixed NTFS volumes, correctly refused the
+tests' state folders. The library is unchanged from 1.13.1; release
+qualification now keeps its scratch folders on the Windows system drive.
+1.13.2 carries all of 1.13.1 and 1.13.0 below.
+
+## 1.13.1 (tagged 2026-12-01, never published) - e-Justifications listed by a bare date
 
 1.13.0 was tagged but never published: its release live check failed on
 e-Justifications, as 1.12.1 also does since 2026-12-01. 1.13.1 carries all of

@@ -11,12 +11,24 @@ def run(*args: str, cwd: Path, env: dict[str, str]) -> None:
     subprocess.run(args, cwd=cwd, env=env, check=True)
 
 
+def scratch_parent() -> str | None:
+    """The system drive on Windows, so the tests' state folders sit on NTFS.
+
+    The library stores state only on fixed NTFS volumes. GitHub formats the
+    runners' D: drive, which holds RUNNER_TEMP and TEMP, with ReFS from
+    2026-11-30 (actions/runner-images#15315).
+    """
+    return os.environ.get("SystemDrive", "C:") + "\\" if os.name == "nt" else None
+
+
 def qualify(directory: Path, python: str, dependencies: str) -> None:
     repo = Path(__file__).resolve().parents[1]
     wheels, sdists = list(directory.glob("*.whl")), list(directory.glob("*.tar.gz"))
     if len(wheels) != 1 or len(sdists) != 1:
         raise ValueError("Qualification requires one wheel and one sdist")
-    with tempfile.TemporaryDirectory(prefix="release-qualify-") as temporary:
+    with tempfile.TemporaryDirectory(
+        prefix="release-qualify-", dir=scratch_parent()
+    ) as temporary:
         root = Path(temporary)
         requirements = root / "requirements.txt"
         environment = dict(os.environ, TMPDIR=str(root), TMP=str(root), TEMP=str(root))

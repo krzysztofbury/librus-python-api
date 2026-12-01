@@ -3,6 +3,20 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Windows qualification on ReFS runners, 1.13.2 (2026-12-01)
+
+The 1.13.1 qualify run (46725402779) failed on Windows: 183 failures and 12
+errors per affected cell, every one `UNSUPPORTED_CAPABILITY` from the NTFS
+volume check in `_windows_filesystem._path_boundary`, for state folders under
+`D:\a\_temp`. Both Windows 11 ARM64 "latest" cells failed on three attempts;
+other cells passed or passed on rerun. GitHub reformats the runners' D: drive
+with ReFS from 2026-11-30, rolling out over two to three days
+(actions/runner-images#15315, #15314), so the outcome followed which runner a
+job got. `scripts/qualify_release.py`, used by the release workflow and the
+CI Windows job, now creates its scratch root on the system drive. The library
+code is the same as 1.13.1, whose owner-authorized release and weekly live
+checks passed on all four logins.
+
 ## Release live check of 1.13.0 and the bare-date justification, 1.13.1 (2026-12-01)
 
 The 1.13.0 tagged wheel passed the release profile on all four logins. The
