@@ -3,6 +3,26 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Full grade comments on demand, 1.13.0 (2026-12-01)
+
+The owner reported a grade comment cut off at about 100 characters (#225).
+One owner-authorized local read of a student login (11 requests; the
+transport allowed only identity, grades and one grade detail page) printed
+lengths and labels only and kept no school text:
+
+- 68 grades, 56 with a comment; 9 comments ended in `…`, all 100 to 102
+  characters. The longest without it was 91.
+- `/przegladaj_oceny/szczegoly/<id>` for one of them: HTTP 200, a
+  `decorated medium center` table of TH/TD rows (`Ocena`, `Kategoria`,
+  `Data`, `Nauczyciel`, `Przedmiot`, `Licz do średniej`, `Dodał`,
+  `Komentarz`). Its `Komentarz` was 405 characters with `<br>` breaks and
+  began with the tooltip text before the `…`.
+
+Two earlier attempts of that probe stopped on errors in the probe script
+itself; one of them had already signed in and read the grades list. The
+parser and the weekly `grade_detail` step were then built on original
+fixtures; the release live check below is their first live run.
+
 ## School-year archive rows mixing marks and text, 1.12.1 (2026-11-30)
 
 The [scheduled weekly run](https://github.com/krzysztofbury/librus-python-api/actions/runs/46469019184)

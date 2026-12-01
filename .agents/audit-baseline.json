@@ -36,7 +36,7 @@
     "src/librus_python_api/budget.py": 1,
     "src/librus_python_api/checkpoint.py": 1,
     "src/librus_python_api/completed_lessons.py": 11,
-    "src/librus_python_api/config.py": 118,
+    "src/librus_python_api/config.py": 115,
     "src/librus_python_api/detail_fields.py": 2,
     "src/librus_python_api/diagnostics.py": 9,
     "src/librus_python_api/exceptions.py": 9,
