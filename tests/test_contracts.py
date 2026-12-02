@@ -14,7 +14,7 @@ CHANGELOG = SPEC_PATH.parents[1] / "CHANGELOG.md"
 
 
 def test_the_package_version_has_a_dated_changelog_entry() -> None:
-    # The release gate refuses a tag without one; catch it before merging.
+    # Why: the release gate refuses a tag without one; catch it before merging.
     heading = rf"^## {re.escape(__version__)} \([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}\)"
     assert re.search(heading, CHANGELOG.read_text(), re.MULTILINE)
 

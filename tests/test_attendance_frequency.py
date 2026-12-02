@@ -34,15 +34,14 @@ class FrequencyFixture(AttendanceFixture):
         self.detail_body = DETAIL
         self.metadata_requests: list[tuple[str, str]] = []
         self.gateway_expiry = 0
-        # Collection rows: lesson ID -> subject ID, and subject IDs listed by name.
-        # None makes the collection route unavailable.
+        # Why: None makes the collection route unavailable.
         self.collection_lessons: dict[int, int | None] | None = {41: 51}
         self.collection_subjects: tuple[int, ...] | None = (51,)
-        # Collection name -> how many next reads answer with a non-JSON body.
+        # Why: the count is how many next reads of that collection answer non-JSON.
         self.malformed_collections: dict[str, int] = {}
-        # The school's attendance type list; None makes the route unavailable.
+        # Why: None makes the attendance type route unavailable.
         self.types: list[dict[str, object]] | None = []
-        # Per-reference routes answer these IDs with this HTTP status.
+        # Why: per-reference routes answer these IDs with the given HTTP status.
         self.missing_lessons: dict[str, int] = {}
         self.missing_subjects: dict[str, int] = {}
 
@@ -230,8 +229,7 @@ def test_gateway_schema_fails_without_partial_rows(field: str, value: object) ->
 
 
 def test_gateway_ids_with_a_letter_prefix_are_counted() -> None:
-    # librus-mcp#136: some rows of a parent login carried a non-numeric Id and
-    # failed the frequency tools; the ID is opaque, digits or not.
+    # Why: librus-mcp#136, a parent login had non-numeric Ids; the ID is opaque.
     payload = json.loads(gateway_rows())
     payload["Attendances"][1]["Id"] = "t1"
     payload["Attendances"][2]["Id"] = "t2"
@@ -338,7 +336,7 @@ def test_fixed_routes_reject_reference_ids_and_templates_require_numeric_ids() -
                 ("identity", "1"),
                 ("attendance_detail", None),
                 ("attendance_lesson", "../1"),
-                # Only the gateway account routes take string identifiers.
+                # Why: only the gateway account routes take string identifiers.
                 ("attendance_lesson", "FIX-1"),
                 ("descriptive_user_info", None),
                 ("descriptive_user_info", "FIX/1"),
@@ -420,8 +418,7 @@ def test_subject_resolution_budget_exhaustion_is_not_partial_success() -> None:
                     await client.subject_frequency(budget=budget)
                 assert budget.requests_dispatched == 2
                 assert fixture.metadata_requests == [("lessons", "*")]
-                # An exhausted caller budget must not be cached as an unusable
-                # collection that silently forces per-reference lookups later.
+                # Why: an exhausted budget must not be cached as an unusable collection.
                 await client.subject_frequency()
                 assert fixture.metadata_requests[-2:] == [
                     ("lessons", "*"),
@@ -432,7 +429,7 @@ def test_subject_resolution_budget_exhaustion_is_not_partial_success() -> None:
 
 
 def test_subject_frequency_recovers_gateway_expiry_once() -> None:
-    # It reads through the retry-safe gateway route, unlike view POSTs.
+    # Why: it reads through the retry-safe gateway route, unlike view POSTs.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         async with serve(fixture.app()) as origin:
@@ -466,8 +463,7 @@ def many_subject_rows(count: int) -> bytes:
 
 
 def test_subject_frequency_request_count_is_independent_of_subject_count() -> None:
-    # Per-reference resolution needed 1 + lessons + subjects requests, which
-    # exceeded the default 32-request operation budget near 16 subjects.
+    # Why: per-reference reads exceeded the 32-request budget near 16 subjects.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = many_subject_rows(60)
@@ -508,13 +504,11 @@ def test_references_missing_from_collections_resolve_individually() -> None:
 
 
 def test_malformed_collections_are_read_again_on_the_next_call() -> None:
-    # A failed collection read used to be cached as an empty map for the
-    # metadata TTL, so every later call paid one request per lesson.
+    # Why: a failed collection read once cached an empty map for the metadata TTL.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = many_subject_rows(3)
-        # Per-reference lessons all name subject 51; the collection names
-        # 2000-2002, so the item count shows which source resolved them.
+        # Why: lessons resolve to 51 per reference but 2000-2002 from the collection.
         fixture.collection_lessons = {1000 + i: 2000 + i for i in range(3)}
         fixture.collection_subjects = tuple(2000 + i for i in range(3))
         fixture.malformed_collections = {"lessons": 1, "subjects": 1}
@@ -557,7 +551,7 @@ def test_unusable_collections_fall_back_to_per_reference_lookups(
             fixture.collection_lessons = None
             fixture.collection_subjects = None
         else:
-            # Conflicting duplicate rows are a parse failure, never a choice.
+            # Why: conflicting duplicate rows are a parse failure, never a choice.
             fixture.gateway_body = gateway_rows()
             fixture.collection_subjects = (51, 51)
             fixture.collection_lessons = {41: 51}
@@ -570,7 +564,7 @@ def test_unusable_collections_fall_back_to_per_reference_lookups(
                 await client.subject_frequency()
                 requests = fixture.metadata_requests
                 if unavailable == "status":
-                    # A status failure may be transient: retried, then degraded again.
+                    # Why: a status failure may be transient: retry, then degrade.
                     assert requests.count(("lessons", "*")) == 2
                     assert requests.count(("lesson", "41")) == 1
                 else:
@@ -616,7 +610,8 @@ def test_result_cache_evicts_the_least_recently_refreshed_entry() -> None:
                 client = service.account("student")
                 for identifier in range(1, ACCOUNT_RESULT_CACHE_SIZE + 1):
                     await client.attendance_detail(str(identifier))
-                await client.attendance_detail("1")  # refresh the oldest entry
+                # Why: reading it again refreshes the oldest entry.
+                await client.attendance_detail("1")
                 await client.attendance_detail(str(ACCOUNT_RESULT_CACHE_SIZE + 1))
                 before = len(fixture.metadata_requests)
                 await client.attendance_detail("1", max_age_seconds=60)
@@ -650,7 +645,8 @@ def test_metadata_cache_evicts_the_least_recently_refreshed_entry(
                     stale.setattr(
                         "librus_python_api.service.ATTENDANCE_METADATA_TTL_SECONDS", -1
                     )
-                    await lesson("41")  # refresh the oldest entry
+                    # Why: reading it again refreshes the oldest entry.
+                    await lesson("41")
                 await lesson("43")
                 before = len(fixture.metadata_requests)
                 await lesson("41")
@@ -682,8 +678,7 @@ def _distinct_lessons(count: int) -> bytes:
 
 @pytest.mark.parametrize("count", [257, ATTENDANCE_MAX_RECORDS])
 def test_subject_counts_cover_every_lesson_the_row_cap_allows(count: int) -> None:
-    # #199: more than 256 distinct lessons raised LIMIT although the rows
-    # were within the attendance cap; the collections resolve them all.
+    # Why: #199, over 256 distinct lessons raised LIMIT within the row cap.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = _distinct_lessons(count)
@@ -702,8 +697,7 @@ def test_subject_counts_cover_every_lesson_the_row_cap_allows(count: int) -> Non
 
 
 def test_lookups_past_the_budget_fail_before_any_is_sent() -> None:
-    # Without the lessons collection every lesson costs a request: more than
-    # the budget allows fails at once instead of after spending it.
+    # Why: without the collection each lesson costs a request; fail before spending.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = _distinct_lessons(40)
@@ -719,8 +713,7 @@ def test_lookups_past_the_budget_fail_before_any_is_sent() -> None:
 
 
 def test_cached_lookups_are_not_counted_against_the_budget() -> None:
-    # Review of #199: lessons the per-reference cache still holds cost no
-    # request, so a later call within the default budget must not fail.
+    # Why: lessons the per-reference cache holds cost no request (#199 review).
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = _distinct_lessons(40)
@@ -738,9 +731,7 @@ def test_cached_lookups_are_not_counted_against_the_budget() -> None:
     asyncio.run(scenario())
 
 
-# A school's own types as the gateway lists them (shape from public client
-# sources and a public sample): standard types, then custom ones naming the
-# standard type they count as.
+# Why: gateway shape from public clients; custom types name their standard type.
 SCHOOL_TYPES: list[dict[str, object]] = [
     {"Id": 1, "Standard": True, "IsPresenceKind": False},
     {"Id": 100, "Standard": True, "IsPresenceKind": True},
@@ -753,7 +744,7 @@ SCHOOL_TYPES: list[dict[str, object]] = [
 
 
 def test_school_types_take_the_kind_of_their_standard_type() -> None:
-    # librus-mcp#136: a type outside the fixed policy made every ratio null.
+    # Why: librus-mcp#136: a type outside the fixed policy made every ratio null.
     from librus_python_api.attendance_frequency import (
         parse_attendance_types,
         resolve_type_kinds,
@@ -764,7 +755,7 @@ def test_school_types_take_the_kind_of_their_standard_type() -> None:
     rows = resolve_type_kinds(
         parse_gateway_attendance(gateway_rows((2928, 2930, 1266, 2931, 2932))), kinds
     )
-    # The fixed policy wins: 1266 stays an excursion whatever the list says.
+    # Why: the fixed policy wins: 1266 stays an excursion whatever the list says.
     assert [row.kind for row in rows] == [
         "absence",
         "present",
@@ -838,8 +829,7 @@ def _two_lesson_rows() -> bytes:
 
 @pytest.mark.parametrize("missing", ["lesson", "subject"])
 def test_an_unresolvable_reference_is_counted_apart_not_fatal(missing: str) -> None:
-    # Librus may not give a lesson or subject an attendance record names; that
-    # failed the whole subject frequency read before.
+    # Why: Librus may not give a lesson or subject that an attendance row names.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = _two_lesson_rows()
@@ -848,8 +838,7 @@ def test_an_unresolvable_reference_is_counted_apart_not_fatal(missing: str) -> N
         if missing == "lesson":
             fixture.missing_lessons = {"42": 404}
         else:
-            # Lesson 42 resolves individually to subject 51 of the fixture, so
-            # give it a subject of its own that the subject route lacks.
+            # Why: lesson 42 alone resolves to subject 51, so give it a missing one.
             fixture.collection_lessons = {41: 51, 42: 52}
             fixture.missing_subjects = {"52": 404}
         async with serve(fixture.app()) as origin:
@@ -894,8 +883,7 @@ def test_every_reference_resolved_leaves_no_unresolved_measure() -> None:
 def test_a_lookup_failing_for_the_session_or_service_still_fails(
     missing: str, status: int, error: type[Exception]
 ) -> None:
-    # Only a reference Librus does not give is counted apart; an expired
-    # session, throttling or maintenance is no answer about that reference.
+    # Why: an expired session, throttling or maintenance says nothing about a ref.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.gateway_body = _two_lesson_rows()
@@ -914,8 +902,7 @@ def test_a_lookup_failing_for_the_session_or_service_still_fails(
 
 
 def test_nothing_resolved_fails_with_the_lookup_error() -> None:
-    # Every lookup failing is a failing route, not missing references; an
-    # all-unresolved success would hide it and could be cached.
+    # Why: all lookups failing is a failing route; a success would hide it.
     async def scenario() -> None:
         fixture = FrequencyFixture()
         fixture.collection_lessons = None

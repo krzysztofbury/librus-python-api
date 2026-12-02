@@ -73,8 +73,7 @@ def test_publication_never_overwrites_files_or_symlink_targets(tmp_path: Path) -
         existing = tmp_path / "report.txt"
         existing.write_bytes(b"keep existing")
         if sys.platform == "win32":
-            # An NTFS directory collision needs no symlink privilege. Real
-            # reparse-point targets are separately required by Windows tests.
+            # Why: an NTFS directory collision needs no symlink privilege.
             (tmp_path / "report (1).txt").mkdir()
         else:
             (tmp_path / "report (1).txt").symlink_to(existing)
@@ -284,8 +283,7 @@ def test_directory_symlink_is_rejected_before_network(tmp_path: Path) -> None:
 def test_platform_without_safe_open_flags_is_unsupported_before_network(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flag: str
 ) -> None:
-    # Without these flags the directory/symlink guarantees cannot hold, so the
-    # call must fail with a typed error instead of a raw AttributeError.
+    # Why: without these flags the guarantees cannot hold, so fail typed.
     monkeypatch.delattr(os, flag)
 
     async def scenario() -> None:

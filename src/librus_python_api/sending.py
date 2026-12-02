@@ -31,16 +31,14 @@ if TYPE_CHECKING:
 def parse_send_acknowledgement(body: bytes) -> SendStatus:
     """Only one designated, exact result paragraph can establish acceptance."""
     document = parse_page(body)
-    # The legacy-module banner is shown on every legacy messages page, including
-    # the send result; any other notice may replace the acknowledgement.
+    # Why: the legacy-module banner is on every legacy messages page, results too.
     if any(n not in MESSAGE_INFORMATION_NOTICES for n in page_notices(document)):
         raise LibrusError(ErrorKind.UNKNOWN_DELIVERY)
     if document.xpath(
         '//*[contains(concat(" ",normalize-space(@class)," "),'
         '" container-message-content ")]'
     ):
-        # A returned message body can quote the exact acknowledgement markup.
-        # It is not a send acknowledgement, even inside a matching status div.
+        # Why: a returned message body can quote the acknowledgement markup.
         raise LibrusError(ErrorKind.UNKNOWN_DELIVERY)
     results = document.xpath(
         '//div[contains(concat(" ",normalize-space(@class)," "),'
@@ -90,7 +88,7 @@ class SendAttempt:
     async def execute(self, *, budget: RequestBudget | None = None) -> SendResult:
         if self._used:
             raise LibrusError(ErrorKind.INVALID_INPUT)
-        # Consume synchronously before the first await, including pre-I/O failure.
+        # Why: consumed before the first await, so a pre-I/O failure still uses it.
         self._used = True
         try:
             return await self._client._execute_send(self, budget)

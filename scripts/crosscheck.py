@@ -211,7 +211,7 @@ def check_lessons(body: bytes, form: Form, view: Any) -> str:
         int(form["numer_strony1001"]),
     )
     rows = view["rows"]
-    # A blank full-width row closes some schools' tables; it is not a lesson.
+    # Why: a blank full-width row closes some schools' tables; it is not a lesson.
     if rows and len(rows[-1]) == 1 and not normalized(rows[-1][0]["text"]):
         rows = rows[:-1]
     if len(items) != len(rows):
@@ -264,7 +264,7 @@ def check_timetable(body: bytes, form: Form, view: Any) -> str:
         if len(period.lessons) != len(cell["lessons"]):
             raise AssertionError("timetable lesson count differs")
         for lesson, text in zip(period.lessons, cell["lessons"], strict=True):
-            # The page renders "Subject -Teacher"; compare the parts, not spacing.
+            # Why: the page renders "Subject -Teacher"; compare the parts, not spacing.
             rendered = normalized(text)
             if not rendered.startswith(lesson.subject):
                 raise AssertionError("timetable subject differs")
@@ -406,8 +406,7 @@ def check_content(body: bytes, form: Form, view: Any) -> str:
     for native, other in zip(data.attachments, view["attachments"], strict=True):
         assert native.filename == normalized(other["name"]), "attachment label"
         assert other["tag"] == "IMG", "attachment marker"
-        # Popup names and window dimensions also contain numbers; only the
-        # inert route literal identifies the message/file pair. Never eval it.
+        # Why: popup names hold numbers too; only the route literal names the file.
         route = re.search(
             r"/wiadomosci/pobierz_zalacznik/([0-9]+)/([0-9]+)",
             other["handler"].replace(r"\/", "/"),
@@ -438,7 +437,7 @@ CHECKS: dict[str, tuple[str, Callable[[bytes, Form, Any], str]]] = {
 }
 
 
-# JSON reads and the unparsed behaviour probe have no rendered page to compare.
+# Why: JSON reads and the unparsed behaviour probe have no rendered page.
 NOT_RENDERED = frozenset(
     {
         "identity",
@@ -467,7 +466,7 @@ async def check_directory(page: "Page", directory: Path) -> bool:
             if entry["endpoint"] in NOT_RENDERED:
                 detail = "not a rendered page, skipped"
             else:
-                # A captured page nobody compared must not read as agreement.
+                # Why: a captured page nobody compared must not read as agreement.
                 passed = False
                 detail = f"NOT COMPARED, no comparator for {entry['endpoint']}"
             print(f"{directory.name}/{entry['file']}: {detail}")

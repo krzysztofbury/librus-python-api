@@ -19,7 +19,7 @@ from librus_python_api.exceptions import ParseError
 from librus_python_api.models import DiagnosticEvent
 
 _PACKAGE = "librus_python_api"
-# `-> NoReturn` helpers that only raise; their caller is the failure site.
+# Why: these `-> NoReturn` helpers only raise; their caller is the failure site.
 RAISE_HELPERS = frozenset(
     {
         ("librus_python_api.formative_grades", "_fail"),
@@ -35,19 +35,17 @@ _PAGE_TABLES = 12
 _PAGE_ROWS = 40
 _PAGE_CELLS = 8
 _PAGE_NOTICES = 4
-# Input types a login, search or settings form uses; others are shown as "?".
+# Why: login, search and settings forms use these types; others show as "?".
 _INPUT_TYPES = frozenset(
     {"button", "checkbox", "hidden", "password", "radio", "submit", "text"}
 )
-# Element IDs whose presence tells a Synergia page from a login or error page.
+# Why: these element IDs tell a Synergia page from a login or error page.
 _PAGE_MARKERS = ("graphic-menu", "user-section")
 _REPORT_BYTES = 32 * 1024
 _LOCATOR_BYTES = 512
-# Integer locals that hold a table's layout, never a value read from the page:
-# a row's expected width, a cell's span, a column position.
+# Why: these integer locals hold table layout (width, span, column), not page values.
 _SHAPE_COUNTS = frozenset({"width", "span", "position"})
-# Markup observed on Synergia pages. Other class tokens, tags and attribute
-# names are shown only as lengths, since they could carry data.
+# Why: unlisted classes, tags and attributes could carry data, so show only lengths.
 _CLASSES = frozenset(
     {
         "big",
@@ -155,7 +153,7 @@ _ATTRIBUTES = frozenset(
         "width",
     }
 )
-# Element IDs shown, with digit runs masked, only in these observed shapes.
+# Why: element IDs are shown, digits masked, only in these observed shapes.
 _ID_SHAPES = re.compile(
     r"(?:przedmioty(?:_OP|_oo)?_(?:<digits [0-9]+>|all|zachowanie)(?:_node)?"
     r"|tabSource|przedmioty(?:_OP)?_all)"
@@ -247,7 +245,7 @@ def failure_frames(
 def _redaction_vocabulary() -> tuple[
     frozenset[str], frozenset[str], tuple[str, ...], tuple[re.Pattern[str], ...]
 ]:
-    # Lazy: config imports models, which this module also imports.
+    # Why: imported lazily: config imports models, which this module imports too.
     from librus_python_api import config
 
     texts = set(config.GRADE_EMPTY_MARKERS) | set(config.GRADE_CORRECTION_BRACKETS)

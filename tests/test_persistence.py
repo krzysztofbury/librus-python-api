@@ -51,7 +51,7 @@ def persisted(directory: Path) -> list[tuple[Any, ...]]:
 class ClaimCrashFixture(SendFixture):
     async def portal(self, request: web.Request) -> web.Response:
         response = await super().portal(request)
-        # The durable claim has committed; no credentials or send reached wire.
+        # Why: the claim has committed; no credentials or send reached the wire.
         self.send_started.set()
         assert self.send_hold is not None
         await self.send_hold.wait()
@@ -240,8 +240,7 @@ def test_independent_process_claims_and_killed_sender_never_replay(
                         ]
                         stopped = [result for result in results if "error" in result]
                         assert len(accepted) == len(stopped) == 1
-                        # Under actual disk contention, the loser can exhaust
-                        # its busy interval before inspecting the winner's claim.
+                        # Why: on a busy disk the loser may time out first.
                         assert stopped[0]["error"] in {"invalid_input", "limit"}
                         assert stopped[0]["requests"] == 0
                         assert accepted[0]["requests"] > 0
@@ -408,7 +407,7 @@ def test_expired_unused_previews_reclaim_only_unused_capacity(
                 first = await store.preview_send(prepare(client))
                 now += preview_interval_seconds
                 second = await store.preview_send(prepare(client))
-                # Expire both records, even when creation crossed a second.
+                # Why: expire both records, even when creation crossed a second.
                 now = int(max(first.expires_at, second.expires_at).timestamp())
                 third = await store.preview_send(prepare(client))
                 assert len(persisted(directory)) == 1
@@ -598,8 +597,7 @@ def test_maximum_record_load_preserves_history_and_refuses_overflow(
             client = service.account("student")
             async with PersistenceStore(directory) as initial:
                 stored_context = initial.context_identifier(client.context.identifier)
-            # Populate the actual accepted schema with independent original
-            # consumed history. No network is needed to qualify storage capacity.
+            # Why: storage capacity qualifies on the accepted schema, with no network.
             with sqlite3.connect(directory / "state.sqlite3") as connection:
                 connection.executemany(
                     "INSERT INTO send_attempts VALUES (?,?,?,?,?,?)",
@@ -1023,7 +1021,7 @@ def test_post_claim_final_save_contention_is_storage_not_limit(
                         fixture.send_hold.set()
                         with pytest.raises(LibrusError) as error:
                             await asyncio.wait_for(task, 10)
-                    # LIMIT promises that no upstream work happened.
+                    # Why: LIMIT promises that no upstream work happened.
                     assert error.value.kind is ErrorKind.STORAGE
                     outcome = await store.send_outcome(
                         confirmation.token, context=client.context

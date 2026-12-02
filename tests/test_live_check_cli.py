@@ -65,7 +65,7 @@ def test_two_complete_slots_are_loaded() -> None:
                 "LIBRUS_LIVE_IDENTITY_0",
             ),
         ),
-        # GitHub passes an unset secret as an empty string.
+        # Why: GitHub passes an unset secret as an empty string.
         (
             env(LOGIN_0="a", PASSWORD_0="", IDENTITY_0="1:2"),
             ("LIBRUS_LIVE_PASSWORD_0",),
@@ -170,7 +170,7 @@ def loopback(fixture: WeeklyFixture, logins: tuple[str, ...]) -> object:
                 messages_origin=modern,
                 download_origin=fixture.download_origin,
             )
-            # The fixture's lessons are dated; the CLI passes the real today.
+            # Why: the fixture's lessons are dated; the CLI passes the real today.
             assert "today" in kwargs
             kwargs["today"] = TODAY
             return await runner.run_profile(*args, **kwargs)
@@ -270,8 +270,7 @@ def test_a_view_synergia_marks_unavailable_for_now_warns_without_failing(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    # 2026-11-23: the archive's loading notice stayed up for days and every
-    # weekly run failed on it, though nothing had drifted.
+    # Why: the archive loading notice can stay up for days without drift.
     secrets = env(
         LOGIN_0="canary-login-a", PASSWORD_0=CANARY, IDENTITY_0="301:student-shared"
     )

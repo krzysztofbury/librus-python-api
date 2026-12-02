@@ -87,7 +87,7 @@ def test_unservable_controls_and_ambiguous_encoding_fail_before_url_normalizatio
     for location in (
         "http://sandbox.librus.pl/GetFile/key",
         "https://sandbox.librus.pl:444/GetFile/key",
-        # Official-origin rules, not a loopback host mismatch, must reject these.
+        # Why: official-origin rules, not a loopback host mismatch, must reject these.
         "https://user@sandbox.librus.pl/GetFile/key",
         "https://user:pass@sandbox.librus.pl/GetFile/key",
         "https://sandbox.librus.pl.evil.invalid/GetFile/key",
@@ -166,7 +166,7 @@ def test_unsupported_or_ambiguous_wire_encodings_never_deliver_file_bytes(
         assert server.sockets is not None
         port = server.sockets[0].getsockname()[1]
         origin = f"http://localhost:{port}"
-        # As in `serve`: Windows tries ::1 first for "localhost".
+        # Why: as in `serve`, Windows tries ::1 first for "localhost".
         servers = [server]
         with suppress(OSError):
             servers.append(await asyncio.start_server(raw_download, "::1", port))
@@ -226,8 +226,7 @@ def test_mixed_four_account_downloads_and_reads_share_global_saturation() -> Non
             for alias in aliases:
                 await service.account(alias).identity()
             fixture.body = b"x" * 262144
-            # Open the first two streams without consuming them: these keep both
-            # scheduler slots. Other account downloads and ordinary reads queue.
+            # Why: two unconsumed streams hold both scheduler slots.
             first = service.account(aliases[0]).stream_attachment(reference(aliases[0]))
             second = service.account(aliases[1]).stream_attachment(
                 reference(aliases[1])

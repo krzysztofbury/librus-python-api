@@ -30,8 +30,7 @@ class Coverage(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-# Error kinds that describe whether a view exists for an account rather than a
-# broken read; they map to a coverage value an expectation can name.
+# Why: these say whether a view exists for an account, not a broken read.
 AVAILABILITY_KINDS = {
     "view_disabled": Coverage.DISABLED,
     "module_unavailable": Coverage.UNAVAILABLE,
@@ -39,10 +38,7 @@ AVAILABILITY_KINDS = {
     "unsupported_capability": Coverage.UNAVAILABLE,
 }
 
-# Error kinds for a view Synergia itself says is unavailable for now, such as
-# the school-year archive while it is filled with last year's data. Weekly and
-# recording runs list them as warnings and still pass: the notice is not
-# drift, and a check that stays red for weeks hides real drift.
+# Why: an archive refilling is not drift, and weeks of red would hide drift.
 WARNING_KINDS = frozenset({"temporarily_unavailable"})
 
 

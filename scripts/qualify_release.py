@@ -55,8 +55,7 @@ def qualify(
             env=environment,
         )
         if dependencies == "latest":
-            # Keep test tooling locked; replace only declared runtime requirements.
-            # The install runs outside the project, so pass its supply-chain window.
+            # Why: test tooling stays locked; the outside install needs its own window.
             import tomllib
 
             project = tomllib.loads((repo / "pyproject.toml").read_text())

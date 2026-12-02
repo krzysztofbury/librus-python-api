@@ -84,7 +84,7 @@ def test_a_chain_of_corrections_keeps_page_order() -> None:
 
 
 def test_a_correction_without_a_bracket_has_no_link() -> None:
-    # The week view: the correction, maybe its original, no bracket.
+    # Why: the week view shows the correction, maybe its original, no bracket.
     result = records(box("1", "11") + box("5", "12", extra=CORRECTION))
     assert result.corrections == ()
     assert [grade.grade_id for grade in result.numeric] == ["11", "12"]
@@ -118,7 +118,7 @@ def test_a_period_correction_shown_by_both_tables_is_one_link() -> None:
 
 
 def test_a_new_bracket_in_the_point_tables_period_column_fails() -> None:
-    # Not a repeat of an ordinary-table bracket, and never observed there.
+    # Why: not a repeat of an ordinary-table bracket, and never observed there.
     page = grades_html(extra=point_table(point_row(node="72")))
     point_midterm = '<td class="center"> - </td><td>Brak ocen</td>'
     page = page.replace(
@@ -234,7 +234,7 @@ def test_a_window_keeps_each_correction_with_a_grade_inside_it() -> None:
                 client = service.account("student")
                 whole = await client.grades_window()
                 assert [c.grade_ids for c in whole.corrections] == [("11", "12")]
-                # Only the correction is in the window; the link stays whole.
+                # Why: only the correction is in the window; the link stays whole.
                 later = await client.grades_window(
                     start=date(2026, 10, 1), max_age_seconds=60
                 )

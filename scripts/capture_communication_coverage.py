@@ -290,8 +290,7 @@ async def capture(
                 recipient_form(g.reference.identifier) for g in groups if g.available
             ]
             report["group_types"] = len(groups)
-            # Discovery must preserve unsupported hierarchical/empty layouts for
-            # diagnosis, without claiming that the current public parser accepts.
+            # Why: keep unsupported layouts for diagnosis, not as parser support.
             for form in tuple(scope.recipient_forms):
                 response = await client._transport.request(
                     "recipients", budget, form=form
@@ -308,9 +307,7 @@ async def capture(
                         report["group_choice_parser_error"] = True
                         choices = ()
                     report["group_choices"] = len(choices)
-                    # Only observed nonzero available options authorize these
-                    # two bounded selector forms, never arbitrary IDs or
-                    # virtual classes.
+                    # Why: only observed available options, never arbitrary IDs.
                     selected = [c for c in choices if c.available][:2]
                     for choice in selected:
                         selected_form = recipient_form(
@@ -337,7 +334,7 @@ async def capture(
                     if folder is MessageFolder.SENT and items:
                         scope.sent_reference = items[0].reference.identifier
                 except LibrusError:
-                    # Do not guess a sent message reference from unknown markup.
+                    # Why: do not guess a sent message reference from unknown markup.
                     count = 1
                     report[folder.value + "_parser_error"] = True
                 scope.allowed_pages[folder].update(range(1, min(count, 3)))

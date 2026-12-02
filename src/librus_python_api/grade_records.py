@@ -109,8 +109,7 @@ def _numeric(
     if markup.detail_id(element.get("href"), FORMATIVE_DETAIL_PATH_PREFIX) is None:
         metadata = markup.tooltip_fields(element)
     else:
-        # A formative mirror's assessment text after `Ocena` is free text that
-        # may span lines and hold colons (observed live 2026-11-08).
+        # Why: formative text after `Ocena` is free text spanning lines and colons.
         metadata = markup.tooltip_fields(
             element,
             multiline=TOOLTIP_MULTILINE_LABELS | {GRADE_INLINE_DETAIL_LABEL},
@@ -162,9 +161,9 @@ def _behaviour_grade(
     raw = markup.text(element)
     if (
         not heading
-        # A labelled first line means the heading is missing.
+        # Why: a labelled first line means the heading is missing.
         or heading[0].partition(":")[0].strip() in TOOLTIP_LABELS
-        # Symbols carry no digits; points or a range are a point entry.
+        # Why: symbols carry no digits; points or a range are a point entry.
         or not raw
         or re.search(r"[0-9]", raw)
         or not BEHAVIOUR_GRADE_LABELS >= metadata.keys()
@@ -255,7 +254,7 @@ class _Collection:
             raise LibrusError(ErrorKind.LIMIT)
 
     def point_subject(self, value: str) -> None:
-        # A subject can appear in both the ordinary and the point table.
+        # Why: a subject can appear in both the ordinary and the point table.
         if not value or value in self.point_subjects:
             raise LibrusError(ErrorKind.PARSE)
         self.point_subjects.add(value)
@@ -328,15 +327,13 @@ def _read_corrections(
     for boxes in groups:
         members = [ids.get(box) for box in boxes]
         if any(member is None for member in members):
-            # Only ordinary grades with their own detail link were observed.
+            # Why: only ordinary grades with their own detail link were observed.
             raise LibrusError(ErrorKind.PARSE)
         correction = GradeCorrection(
             subject, period, tuple(cast(str, member) for member in members)
         )
         if points:
-            # Brackets were not observed in the point table. Only a period
-            # grade it shows again, already read from the ordinary table, is
-            # accepted, as one link like its record.
+            # Why: point-table brackets were never seen; accept only a repeated one.
             if correction not in collection.corrections:
                 raise LibrusError(ErrorKind.PARSE)
             continue
@@ -490,7 +487,7 @@ def _entries(
                 is not None
             )
             if behaviour and descriptive:
-                # A descriptive record has no category for the first line.
+                # Why: a descriptive record has no category for the first line.
                 raise LibrusError(ErrorKind.PARSE)
             record = (
                 _behaviour_grade(anchors[0], subject, period, kind)
@@ -547,7 +544,7 @@ def _read_descriptive_row(
     if len(cells) == 6:
         for cell in cells[4:]:
             if _boxes(cell):
-                # These columns have no established semester semantics.
+                # Why: these columns have no established semester semantics.
                 raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
 
 
@@ -584,8 +581,7 @@ def _period_columns(
 def _read_numeric_table(
     table: html.HtmlElement, collection: _Collection, *, points: bool = False
 ) -> None:
-    # Preserve the established full-row and summary alignment validation. A
-    # point table aligns on its current-grade header row and may lack summaries.
+    # Why: a point table aligns on its current-grade header row and may lack summaries.
     if points:
         fields, width, _ = point_layout(table)
     else:
@@ -593,7 +589,7 @@ def _read_numeric_table(
     current, means = _layout(table, points=points)
     periods = _period_columns(table, points=points)
     averages = collection.point_results if points else collection.averages
-    # Period grades shown by both tables are one record, kept from the first.
+    # Why: period grades shown by both tables are one record, kept from the first.
     prior = set(collection.numeric) if points else set()
     for cells in _subject_rows(table, width, points=points):
         if cells[0].getparent() in collection.publication_rows:
@@ -641,9 +637,7 @@ def _read_numeric_table(
                         collection,
                         points=points,
                     )
-                    # A point entry without its detail link would pass as a
-                    # grade symbol; an unseen link layout fails instead. The
-                    # observed point table also shows formative entries.
+                    # Why: an unlinked point entry would pass as a grade symbol.
                     if points and any(
                         record.point_grade_id is None and record.formative_id is None
                         for record in collection.numeric[start:]
@@ -788,7 +782,7 @@ def read_grade_records(document: html.HtmlElement) -> GradeRecords:
         )
         if dated_box:
             if any(parent in grade_tables for parent in element.iterancestors("table")):
-                # Expanded full-row detail mirrors were intentionally excluded.
+                # Why: a nested detail-mirror table repeats grades already read.
                 cell = next(element.iterancestors("td", "th"), None)
                 if (
                     cell is not None
@@ -797,7 +791,7 @@ def read_grade_records(document: html.HtmlElement) -> GradeRecords:
                     continue
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     for anchor in document.iter("a"):
-        # A formative link outside the known tables is a new layout.
+        # Why: a formative link outside the known tables is a new layout.
         if markup.detail_id(
             anchor.get("href"), FORMATIVE_DETAIL_PATH_PREFIX
         ) and not any(

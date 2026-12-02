@@ -237,8 +237,7 @@ class RequestScheduler:
         ):
             raise LibrusError(ErrorKind.INVALID_INPUT)
         self._pause_until = max(self._pause_until, time.monotonic() + seconds)
-        # Keep resume credit capped until admitted work and its backlog drain.
-        # A delayed event-loop timer must not rebuild a burst during a pause.
+        # Why: a delayed loop timer must not rebuild a burst during a pause.
         self._resuming_without_burst = True
         self._tokens = 0.0
         self._updated_at = self._pause_until

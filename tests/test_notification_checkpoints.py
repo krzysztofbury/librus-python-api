@@ -48,13 +48,13 @@ from tests.notifications_support import counts_html, event_row, events_html, rig
 
 
 def durable_write(path: Path, body: bytes) -> None:
-    # A consumer-owned test sink, not library storage or consumer integration.
+    # Why: a consumer-owned test sink, not library storage.
     with path.open("xb") as stream:
         stream.write(body)
         stream.flush()
         os.fsync(stream.fileno())
     if os.name == "nt":
-        return  # Windows has no directory handle to flush; NTFS journals the entry.
+        return  # Why: no directory handle to flush on Windows; NTFS journals it.
     directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(directory)
@@ -731,8 +731,7 @@ def test_consume_is_uncached_but_simultaneous_same_login_is_rejected() -> None:
             assert first is not second and len(records) == 2
             assert fixture.calls_by_account == ["student", "student"]
 
-            # A second consume while the first is inside its checkpoint is refused
-            # before any request, so one process never consumes twice at once.
+            # Why: a second consume inside the checkpoint is refused before any request.
             entered, release = asyncio.Event(), asyncio.Event()
 
             async def held(response: ScheduleEventResponse) -> None:
@@ -824,7 +823,7 @@ def test_counts_read_the_shared_information_page_for_student_and_parent() -> Non
                 counts = await service.account(alias).notification_counts()
                 assert counts.identity.owner.id == alias
                 assert [(i.category, i.count) for i in counts.items] == expected
-            # The student landing route denies parent logins; it is never used.
+            # Why: the student landing route denies parent logins.
             assert [c for c in fixture.calls if c[0] == "/informacja"] == [
                 ("/informacja", "student"),
                 ("/informacja", "parent"),

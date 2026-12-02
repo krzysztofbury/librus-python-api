@@ -68,7 +68,7 @@ class RequestBudget:
             raise LibrusError(ErrorKind.LIMIT)
 
     def _consume(self) -> None:
-        # Synchronous check/update is atomic on the service's single event loop.
+        # Why: check and update are atomic on the service's single event loop.
         self.check()
         self._requests_dispatched += 1
 

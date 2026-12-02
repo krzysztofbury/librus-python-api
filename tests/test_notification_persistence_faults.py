@@ -100,8 +100,7 @@ def test_checkpoint_failure_preserves_raw_or_conservative_consume_marker(
 def test_other_context_write_lock_does_not_fail_post_consume_checkpoint(
     tmp_path: Path,
 ) -> None:
-    # Every login context shares one database write lock. A short hold by
-    # another process must not lose an already consumed read-once page.
+    # Why: all logins share one write lock; a short hold must not lose a read page.
     async def scenario() -> None:
         fixture = NotificationWorkflowFixture()
         fixture.body_hold = asyncio.Event()
@@ -127,7 +126,7 @@ def test_other_context_write_lock_does_not_fail_post_consume_checkpoint(
                     try:
                         assert await asyncio.to_thread(locked.wait, 5)
                         fixture.body_hold.set()
-                        # Longer than the ordinary busy timeout (1 s).
+                        # Why: longer than the ordinary busy timeout of 1 s.
                         await asyncio.sleep(1.4)
                     finally:
                         release.set()
@@ -400,12 +399,10 @@ def test_fresh_agenda_without_consent_is_consent_required_before_any_read(
 
 
 def test_a_rejected_grade_table_fails_the_poll_without_staging(tmp_path: Path) -> None:
-    # #123: notifications read the last-login view, which once returned
-    # nothing for a table layout the all view rejects.
+    # Why: #123, the last-login view once returned nothing for a rejected layout.
     async def scenario() -> None:
         fixture = NotificationWorkflowFixture()
-        # Mixed layouts in a well-formed page: the observed page's malformed
-        # nesting parses differently across lxml releases.
+        # Why: the observed page's malformed nesting parses differently across lxml.
         page = descriptive_page(
             descriptive_table(
                 filled_row(first="5") + descriptive_row("302", "Fixture Music")
@@ -561,7 +558,7 @@ def test_archive_import_rejects_cursor_past_undelivered_events(
                 record = json.loads(archive.payload)
                 assert record["raw"]["cursor"] == 1 and record["delivery"] is None
                 if damage == "cursor_past_unseen":
-                    # Event 1 was never delivered, so it is not in the seen set.
+                    # Why: event 1 was never delivered, so it is not in the seen set.
                     record["raw"]["cursor"] = 2
                 else:
                     record["raw"]["total"] = None

@@ -93,7 +93,7 @@ def test_tooltip_full_text_retains_intermediate_notes_and_label_spacing() -> Non
 
 
 def test_multiline_description_stays_one_field_until_the_next_label() -> None:
-    # Observed: a long meeting description, one line per <br>, some with colons.
+    # Why: observed: a long meeting description, one line per <br>, some colons.
     lines = [f"{n}. Fixture item: part {n}" for n in range(1, 40)]
     title = (
         "Nauczyciel: Fixture Teacher&lt;br&gt;Opis: Fixture agenda&lt;br&gt;"
@@ -114,8 +114,7 @@ def test_multiline_description_stays_one_field_until_the_next_label() -> None:
 
 
 def test_unknown_label_is_a_field_before_opis_and_description_after_it() -> None:
-    # Pinned rule: an unknown label cannot be told apart from description text,
-    # so after "Opis" it stays in the description (still in metadata_text).
+    # Why: an unknown label after "Opis" cannot be told from description text.
     title = (
         "Sala: 12&lt;br&gt;Opis: Fixture agenda&lt;br&gt;Sala: 14&lt;br&gt;"
         "Data dodania: 2026-09-01"
@@ -148,8 +147,7 @@ def test_subjectless_multiline_title_is_not_replaced_with_its_note() -> None:
 def test_calendar_closure_keeps_text_without_a_wrong_ordinary_detail_reference() -> (
     None
 ):
-    # Guarded structure-only capture: a td with a location.href assignment to
-    # the separate closure route, no tooltip or subject span. Text/ID are invented.
+    # Why: structure-only capture of a closure cell; text and IDs are invented.
     closure = (
         '<td class="no-border-left no-border-right" '
         "onclick=\"location.href='/terminarz/szczegoly_wolne/456'\">"
@@ -313,7 +311,7 @@ def test_unknown_homework_handler_fails_instead_of_dropping_reference() -> None:
 def test_homework_window_is_limited_to_one_calendar_month(
     start: date, end: date, valid: bool
 ) -> None:
-    # The upstream form rejects longer ranges with an inline warning.
+    # Why: the upstream form rejects longer ranges with an inline warning.
     if valid:
         assert homework_form(start, end)["dataDo"] == end.isoformat()
     else:

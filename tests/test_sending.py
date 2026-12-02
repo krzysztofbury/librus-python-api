@@ -51,7 +51,7 @@ class SendDeadline:
 
     async def expire(self) -> None:
         async with self._real(10):
-            # No event marks it; poll by time, not by a count of loop ticks.
+            # Why: no event marks it; poll by time, not by a count of loop ticks.
             while not self._opened or self._opened[0].when() is None:  # noqa: ASYNC110
                 await asyncio.sleep(0)
         self._opened[0].reschedule(asyncio.get_running_loop().time())
@@ -191,7 +191,7 @@ def test_exact_designated_acknowledgement_is_not_substring_interpretation(
 def test_legacy_module_banner_does_not_hide_acknowledgement(
     message: str, status: SendStatus
 ) -> None:
-    # Accounts on the legacy module get this banner on every messages page.
+    # Why: accounts on the legacy module get this banner on every messages page.
     banner = (
         '<div class="warning-content">Korzystasz ze starej wersji modułu '
         "Wiadomości, która nie jest już rozwijana i nie zawiera wszystkich "
@@ -614,7 +614,7 @@ def test_request_byte_bound_applies_to_encoded_form_not_only_unicode_characters(
     overhead = (
         len(encode_send_form(SendSubmission((REF,), "Fixture", "x"), "student")) - 1
     )
-    # Each Unicode symbol takes nine percent-encoded bytes, unlike one char.
+    # Why: each such symbol takes nine percent-encoded bytes.
     count = (SEND_MAX_REQUEST_BYTES - overhead) // 9
     payload = encode_send_form(
         SendSubmission(initial.recipients, initial.subject, "€" * count), "student"

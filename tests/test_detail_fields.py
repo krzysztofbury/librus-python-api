@@ -95,7 +95,7 @@ def test_attendance_detail_rejects_ambiguous_case_and_colon_variants(
                 ("Data udostępnienia", "2026-09-20 09:30"),
                 ("Termin wykonania", "2026-10-01"),
                 ("Treść", "Fixture full content"),
-                # A recognized agenda label is not necessarily a homework field.
+                # Why: a recognized agenda label is not necessarily a homework field.
                 ("Data", "Fixture unknown date meaning"),
             ),
             ["subject", "topic", "category", "published_at", "due_at", "content", None],
@@ -139,7 +139,7 @@ def test_details_expose_stable_keys_without_losing_raw_values(
                         for field in result.normalized_fields
                     ] == list(result.fields)
                     assert result.notes == ("Fixture ancillary note",)
-                    # Existing callers can still construct/compare raw detail DTOs.
+                    # Why: existing callers still construct and compare raw DTOs.
                     original: SchoolDetail | AttendanceDetail
                     if isinstance(result, SchoolDetail):
                         original = SchoolDetail(

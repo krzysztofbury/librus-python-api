@@ -50,7 +50,7 @@ def validate_group(
 
 
 def _unavailable(document: html.HtmlElement) -> None:
-    # Localized UI text is a capability failure, not proof of zero recipients.
+    # Why: localized UI text is a capability failure, not zero recipients.
     for marker in document.xpath('//p[@class="msgEmptyTable"]'):
         if text(marker) == RECIPIENT_CLASS_UNAVAILABLE_NOTICE:
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
@@ -174,8 +174,7 @@ def parse_recipients(
     validate_group(group, group.account)
     document = _recipient_document(body)
     if document.xpath('//p[@class="msgEmptyTable"]'):
-        # Explicit class-unavailable is handled above; unknown empty/prompt
-        # states must not silently coexist with a successful recipient list.
+        # Why: an unknown empty or prompt state must not pass as a recipient list.
         raise LibrusError(ErrorKind.PARSE)
     result: list[Recipient] = []
     seen: set[str] = set()
@@ -218,8 +217,7 @@ def parse_recipients(
                 name,
             )
         )
-    # The observed response has one ID/value-free select-all checkbox. Every
-    # recipient checkbox must instead have a numeric value and a matching label.
+    # Why: only the observed select-all checkbox has no ID or value.
     controls = 0
     for node in document.iter("input"):
         if node.get("type") != "checkbox":
@@ -250,8 +248,7 @@ def _anonymous_recipient(
             and n.tag not in {"html", "head", "body", "input", "script"}
             for n in document.iter()
         )
-        # Page-level scripts are inert and not display labels. They are never
-        # executed; only the exact hidden control pair defines this target.
+        # Why: page scripts are inert, never run, and never display labels.
         or "".join(document.xpath("//text()[not(ancestor::script)]")).strip()
     ):
         raise LibrusError(ErrorKind.PARSE)

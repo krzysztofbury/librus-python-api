@@ -359,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         lower = falls(baseline, counts)
         if lower:
-            # Lock in every fall, so a later change cannot spend the headroom.
+            # Why: lock in every fall, so a later change cannot spend the headroom.
             print(
                 f"audit ratchet: {lower} counts fell below the baseline; run "
                 f"`audit_ratchet.py update` and commit {args.baseline}",

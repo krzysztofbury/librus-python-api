@@ -28,7 +28,7 @@ from tests.test_modern_communication import CommunicationFixture
 
 @pytest.fixture
 def tmp_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    # Windows publishes only into a private directory, as in test_attachment_files.
+    # Why: Windows publishes only into a private directory.
     root = tmp_path_factory.mktemp("publication")
     if sys.platform == "win32":
         root = root / "private"
@@ -138,7 +138,8 @@ def test_modern_download_is_distinct_bounded_credential_free_and_publishable(
                 stream, tmp_path, filename="../../Fixture.txt"
             )
             assert saved.path.read_bytes() == fixture.body
-            if sys.platform != "win32":  # Windows: the directory's private ACL
+            # Why: on Windows the directory's private ACL protects the file instead.
+            if sys.platform != "win32":
                 assert saved.path.stat().st_mode & 0o077 == 0
             assert stream.complete and stream.metadata.reference == selected
             assert saved.size_bytes == len(body)

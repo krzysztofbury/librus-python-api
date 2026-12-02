@@ -35,7 +35,7 @@ from tests.notification_persistence_support import NotificationWorkflowFixture
 from tests.sending_support import SendFixture
 from tests.test_attendance_frequency import FrequencyFixture
 
-# The capture tools refuse Windows: their privacy is POSIX owner-only modes.
+# Why: capture privacy relies on POSIX owner-only modes.
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="capture tools run on Linux or macOS only"
 )
@@ -82,7 +82,7 @@ BYPASSING_METHODS = (
 def test_every_capture_transport_keeps_write_and_read_once_refusals(
     transport: type,
 ) -> None:
-    # These paths skip request()/_exchange(), where the capture allowlists live.
+    # Why: these paths skip request()/_exchange(), where the allowlists live.
     assert issubclass(transport, ReadOnlyCaptureTransport)
     for name in BYPASSING_METHODS:
         assert getattr(transport, name) is getattr(ReadOnlyCaptureTransport, name)
@@ -113,11 +113,10 @@ def test_capture_follows_subject_frequency_and_survives_a_refused_read(
             fixture.origin = origin
             async with capture_service(origin, run.transport) as service:
                 client = service.account("student")
-                # Populated gateway attendance fans out to the metadata collections.
+                # Why: populated gateway attendance fans out to the metadata routes.
                 frequency = await client.subject_frequency()
                 assert frequency.items
-                # A read outside the allowlist is an ordinary error that the
-                # capture loop records before moving on, not a process exit.
+                # Why: the capture loop records such an error and moves on, no exit.
                 with pytest.raises(UnsupportedCapabilityError):
                     await client._transport.request(
                         "messages_received", RequestBudget()
@@ -213,7 +212,7 @@ def test_capture_transport_refuses_read_once_consume() -> None:
 def test_private_output_file_inside_any_git_work_tree_is_refused(
     tmp_path: Path,
 ) -> None:
-    # Crosscheck --expectations files hold browser-rendered private rows.
+    # Why: crosscheck --expectations files hold browser-rendered private rows.
     (tmp_path / "repo" / ".git").mkdir(parents=True)
     with pytest.raises(SystemExit):
         private_file(tmp_path / "repo" / "nested" / "expectations.json")

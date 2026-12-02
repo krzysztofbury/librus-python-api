@@ -158,8 +158,7 @@ def _timestamp(value: str) -> MessageTimestamp:
         local = None
     if local is None:
         raise LibrusError(ErrorKind.PARSE)
-    # The page carries no UTC offset/fold. Retain school civil time, including
-    # ambiguous DST wall times, rather than inventing a specific UTC instant.
+    # Why: the page has no UTC offset, so civil time is kept, even ambiguous DST times.
     return MessageTimestamp(local, value)
 
 
@@ -224,7 +223,7 @@ def parse_messages(
     if list(table.iterdescendants("table")):
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     width = _header(table, folder)
-    # The observed legacy table has a blank tfoot. Only tbody contains messages.
+    # Why: the observed legacy table has a blank tfoot; only tbody holds messages.
     body_rows = [
         r for r in rows(table) if (p := r.getparent()) is not None and p.tag == "tbody"
     ]
@@ -265,12 +264,10 @@ def parse_messages(
     if len(items) == MESSAGE_MAX_PAGE_ITEMS and not any(
         "pagination" in node.get("class", "").split() for node in document.iter("div")
     ):
-        # A full page without a pager cannot prove this is the last page.
+        # Why: a full page without a pager cannot prove this is the last page.
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     result = tuple(items)
-    # Account/folder scope is already explicit; ordered row identities detect
-    # mid-page drift. Read state is excluded: opening a message, here or on
-    # another device, changes it without moving any row.
+    # Why: read state is excluded; opening a message changes it without moving a row.
     fingerprint = hashlib.sha256(
         repr(
             tuple(

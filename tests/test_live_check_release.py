@@ -29,7 +29,7 @@ from scripts.live_check.runner import (
 from tests.live_check_support import run_fixture
 from tests.test_modern_communication import CommunicationFixture
 
-# Captured from the retired single-purpose script before porting.
+# Why: captured from the retired single-purpose script before porting.
 RELEASE_STEPS = [
     "identity",
     "notification_counts",
@@ -76,7 +76,7 @@ def test_release_profile_passes_without_opening_sending_or_consuming() -> None:
 
 def test_a_failed_check_fails_the_release_run() -> None:
     fixture = CommunicationFixture()
-    fixture.message_count = 0  # A sender filter can then never narrow.
+    fixture.message_count = 0  # Why: a sender filter can then never narrow.
     report = run_release(fixture)
     assert not report.passed
     failed = [
@@ -97,7 +97,7 @@ def test_a_wrong_identity_stops_the_slot_before_any_other_read() -> None:
 
 
 def test_the_expected_identity_is_accepted() -> None:
-    # ModernFixture serves account id 301 + login index; the student id is shared.
+    # Why: ModernFixture serves account id 301 + login index; one student id.
     report = run_release(
         CommunicationFixture(),
         identities={"slot-0": "301:student-shared", "slot-1": "302:student-shared"},
@@ -127,7 +127,8 @@ def test_a_lost_session_marks_every_later_check_not_run_without_calling_it() -> 
     steps = asyncio.run(run_slot(RELEASE.checks, context))
     assert steps[0].status is Status.OK
     assert (steps[1].status, steps[1].kind) == (Status.ERROR, "session_expired")
-    assert {s.status for s in steps[2:]} == {Status.NOT_RUN}  # includes session_alive
+    # Why: the not-run steps include session_alive.
+    assert {s.status for s in steps[2:]} == {Status.NOT_RUN}
     assert client.later_calls == 0
 
 
@@ -170,7 +171,7 @@ def test_dependents_of_an_unavailable_view_share_its_expected_coverage() -> None
 def test_only_a_temporarily_unavailable_view_lets_the_login_continue(
     kind: ErrorKind, later: Status
 ) -> None:
-    # 1.11.0: the archive's loading notice ended every login as MAINTENANCE.
+    # Why: 1.11.0: the archive's loading notice ended every login as MAINTENANCE.
     @check("archive_view")
     async def archive(_: Context) -> Observed:
         raise LibrusError(kind)
@@ -187,7 +188,7 @@ def test_only_a_temporarily_unavailable_view_lets_the_login_continue(
     report = Report("weekly", "1.2.1", "installed", "unknown", "now")
     report.slots.append(SlotReport(0, 1, 0.0, steps))
     expected = {0: dict.fromkeys(("archive_view", "other_view"), Expected.POPULATED)}
-    # The release gate fails on both; weekly runs only warn on the notice.
+    # Why: the release gate fails on both; weekly runs only warn on the notice.
     assert f"slot 0 archive_view: {kind.value}" in release_problems(report)
     assert (compare(report, expected) == []) is (
         kind is ErrorKind.TEMPORARILY_UNAVAILABLE

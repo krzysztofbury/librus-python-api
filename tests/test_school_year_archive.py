@@ -40,7 +40,7 @@ def test_early_education_layout_is_read_per_year() -> None:
         "Fixture skills",
         "Fixture conduct notes",
     ]
-    # Source line breaks inside one text node are whitespace, not structure.
+    # Why: source line breaks inside one text node are whitespace, not structure.
     assert first.descriptive[0].text == (
         "Synthetic remark one. Continues on a second source line."
     )
@@ -62,7 +62,7 @@ def test_early_education_layout_is_read_per_year() -> None:
 
 
 def test_unobserved_numeric_layout_with_populated_behaviour_scales_with_years() -> None:
-    # Synthetic coverage of an unobserved layout, not a support claim.
+    # Why: synthetic coverage of an unobserved layout, not a support claim.
     years = tuple((f"{7 + i}r", f"{2040 + i}/{2041 + i}") for i in range(5))
     marks = tuple((str(1 + i % 6), "-", str(2 + i % 5)) for i in range(5))
     subjects = tuple((f"Fixture subject {n}", marks) for n in range(12))
@@ -203,8 +203,7 @@ def test_empty_notice_cannot_override_populated_archive_tables() -> None:
 
 
 def test_rowless_chart_table_after_achievements_footer_is_ignored() -> None:
-    # The upstream closing-table typo causes lxml to nest the chart container.
-    # Only this geometry is reproduced; all chart/text values are invented.
+    # Why: an upstream closing-table typo makes lxml nest the chart container.
     malformed = achievements_table().removesuffix("</table>") + (
         "<table><br><script>fixture_chart();</script>"
         "<div>Fixture chart label</div></table></table>"

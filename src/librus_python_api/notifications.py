@@ -126,7 +126,7 @@ def parse_schedule_events(body: bytes) -> tuple[RecentScheduleEvent, ...]:
             or markup.in_header(row)
         ):
             raise LibrusError(ErrorKind.PARSE)
-        # Display row numbers are not durable identities.
+        # Why: display row numbers are not durable identities.
         values = [markup.text(c, SCHOOL_MAX_FIELD_LENGTH) for c in cells[:3]]
         if tuple(value.casefold() for value in values) == SCHEDULE_EVENT_HEADERS[:3]:
             raise LibrusError(ErrorKind.PARSE)

@@ -95,7 +95,7 @@ def _content(
                 and parent is not cell
                 and parent.tag == "a"
                 and len(parent) == 1
-                # A pure wrapper only: text beside the notice must not vanish.
+                # Why: a pure wrapper only: text beside the notice must not vanish.
                 and not (parent.text or "").strip()
                 and not (node.tail or "").strip()
                 else None
@@ -198,8 +198,7 @@ def _recess(
     start, separator, end = markup.text(cells[0]).partition("-")
     if not separator:
         raise LibrusError(ErrorKind.PARSE)
-    # Upstream recess clocks are reported values, not guaranteed positive gaps.
-    # Preserve valid clocks without inventing a duration or rejecting a week.
+    # Why: recess clocks are reported values, not guaranteed positive gaps.
     interval = TimetableInterval(_clock(start.strip()), _clock(end.strip()))
     return tuple(replace(period, next_recess=interval) for period in previous)
 
@@ -226,8 +225,7 @@ def _grid(document: html.HtmlElement) -> html.HtmlElement:
 
 def parse_timetable(body: bytes, monday: date) -> tuple[TimetableDay, ...]:
     timetable_form(monday)
-    # The upstream repeats this particular slot ID. Other duplicate IDs and
-    # parser repairs remain errors; semantic slot uniqueness is checked below.
+    # Why: Librus repeats this slot ID; other duplicate IDs remain errors.
     table = _grid(parse_page(body, repeatable_id="timetableEntryBox"))
     periods: list[tuple[TimetablePeriod, ...]] = []
     for row in markup.rows(table):

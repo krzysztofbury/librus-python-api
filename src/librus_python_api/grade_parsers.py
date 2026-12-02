@@ -122,8 +122,7 @@ def _candidates(document: html.HtmlElement) -> list[_Layout]:
         for row in markup.rows(table):
             if next(row.iterancestors("thead"), None) is None:
                 continue
-            # Group-heading rows can span the entire table. Only the row with
-            # an annual summary title defines the body alignment contract.
+            # Why: only the annual-summary heading row fixes column alignment.
             if not any(_summary_field(cell) == "annual" for cell in markup.cells(row)):
                 continue
             fields, width, current = _header(row)
@@ -170,9 +169,7 @@ def _subject_columns(
         if len(columns) + span > GRADE_MAX_COLUMNS:
             raise LibrusError(ErrorKind.LIMIT)
         columns.extend([cell] * span)
-    # One school's behaviour row ends with a cell spanning one column past the
-    # header (2026-11-21, #189). Only that exact layout drops the extra column;
-    # any other span order could shift summary values into the wrong fields.
+    # Why: #189's behaviour row overruns the header; other spans could shift fields.
     if (
         subject in GRADE_MERGED_SUBJECTS
         and tuple(markup.colspan(cell) for cell in cells)
@@ -199,12 +196,9 @@ def _summary(
     subject, columns = _subject_columns(cells, width)
     selected = [columns[index] for index in fields.values()]
     if len({id(cell) for cell in selected}) != len(selected):
-        # A single merged value cannot mean two different summary fields.
+        # Why: one merged value cannot mean two different summary fields.
         raise LibrusError(ErrorKind.PARSE)
-    # A merged cell over a current-grade column holds the behaviour points,
-    # not a summary value (#192). Unless the header names both periods'
-    # current-grade columns, as every grade table does, a merged value cannot
-    # be checked at all.
+    # Why: a merged cell may be behaviour points (#192); both current columns must show.
     for cell in selected:
         if (
             current is not None
@@ -221,7 +215,7 @@ def _summary(
         subject,
         values.get("midterm", absent),
         values.get("predicted_annual", absent),
-        # Only a point table may lack the annual column.
+        # Why: only a point table may lack the annual column.
         values.get("annual", absent),
     )
 
@@ -235,8 +229,7 @@ def _subject_rows(
         cells = markup.cells(row)
         if not cells:
             raise LibrusError(ErrorKind.PARSE)
-        # The observed point table closes with an empty footer cell wider than
-        # the table; only an empty footer row is skipped.
+        # Why: the point table ends with an empty footer cell wider than the table.
         if (
             points
             and next(row.iterancestors("tfoot"), None) is not None
@@ -247,16 +240,14 @@ def _subject_rows(
             if _outside_nested_tables(row):
                 raise LibrusError(ErrorKind.PARSE)
             continue
-        # An empty full-width layout spacer is not an unassigned subject. Keep
-        # this exception narrow: content or a different width remains malformed.
+        # Why: an empty full-width spacer is layout, not an unassigned subject.
         if (
             len(cells) == 1
             and markup.colspan(cells[0]) == width
             and not markup.text(cells[0])
         ):
             continue
-        # Expanded inline detail labels are not subjects. Recognize this narrow
-        # source-informed variant, never discard arbitrary malformed subject rows.
+        # Why: expanded inline detail rows (label `Ocena`) are not subjects.
         if len(cells) > 1 and markup.text(cells[1]) == GRADE_INLINE_DETAIL_LABEL:
             continue
         yield cells
@@ -278,7 +269,7 @@ def merge_value(
         raise LibrusError(ErrorKind.PARSE)
     if other_set and not first_set:
         return other
-    # An unassigned shown column still says more than an absent one.
+    # Why: an unassigned shown column still says more than an absent one.
     return other if first.availability is Availability.UNAVAILABLE else first
 
 
@@ -287,8 +278,7 @@ def parse_final_grades(body: bytes) -> tuple[SubjectGradeSummary, ...]:
     point_tables = [table for table in document.iter("table") if is_point_table(table)]
     if len(point_tables) > 1:
         raise LibrusError(ErrorKind.PARSE)
-    # A point-grade school may show the ordinary table or omit it. An ordinary
-    # grade table without an annual column is still an unknown layout.
+    # Why: point schools may omit the ordinary table; one without annual stays unknown.
     sources = _candidates(document)
     if len(sources) > 1 or not (sources or point_tables):
         raise LibrusError(ErrorKind.PARSE)
@@ -324,8 +314,7 @@ def parse_final_grades(body: bytes) -> tuple[SubjectGradeSummary, ...]:
             )
             if len(items) > GRADE_MAX_SUBJECTS:
                 raise LibrusError(ErrorKind.LIMIT)
-    # No evidenced no-subject marker exists. Missing rows are not empty success;
-    # a valid all-unassigned page still lists its subjects with raw '-' values.
+    # Why: no empty-page marker is known; an all-unassigned page still lists '-' rows.
     if not items:
         raise LibrusError(ErrorKind.PARSE)
     return tuple(items.values())

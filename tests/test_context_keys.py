@@ -25,7 +25,7 @@ def test_account_identifiers_require_the_application_secret_and_bind_every_origi
         key = bytes(range(32))
         async with LibrusService(accounts, context_key=key) as service:
             original = service.account("fixture").context
-        # Independent OpenSSL HMAC-SHA256 vector for the documented v2 message.
+        # Why: an independent OpenSSL HMAC-SHA256 vector for the documented v2 message.
         assert original.identifier == (
             "c18c8a32e73caa3dd0d033e76c647522a0fdd41e19697c7e2ba2a11eec24a93b"
         )
@@ -34,7 +34,7 @@ def test_account_identifiers_require_the_application_secret_and_bind_every_origi
         async with LibrusService(accounts, context_key=bytes(reversed(key))) as other:
             assert other.account("fixture").context.identifier != original.identifier
         settings = ConnectionSettings()
-        # The former login-only dictionary attack cannot reproduce this identifier.
+        # Why: the former login-only dictionary attack cannot reproduce this identifier.
         former = hashlib.sha256(
             json.dumps(
                 [

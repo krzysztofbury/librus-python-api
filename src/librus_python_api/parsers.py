@@ -31,8 +31,7 @@ from librus_python_api.models import (
 
 
 def decode_json(body: bytes) -> Any:
-    # Bound nesting before the decoder allocates recursive containers. Strings
-    # and escaped quotes do not count as structure. Bytes were bounded by caller.
+    # Why: callers bound the bytes; nesting is bounded before the decoder allocates.
     depth = 0
     quoted = escaped = False
     for value in body:
@@ -105,8 +104,7 @@ def parse_identity_record(body: bytes) -> tuple[Person, Person, int | None]:
         raise LibrusError(ErrorKind.PARSE)
     assert envelope is not None
     account, user = envelope.Me.Account, envelope.Me.User
-    # Gateway variants omit User.Id but supply its explicit Account.UserId
-    # reference. Account.Id remains the login owner, never the represented user.
+    # Why: gateway variants omit User.Id; Account.Id is the login owner, not the user.
     student_id = user.Id if user.Id is not None else account.UserId
     if student_id is None or (
         user.Id is not None and account.UserId is not None and user.Id != account.UserId
@@ -135,32 +133,27 @@ def parse_login(body: bytes) -> str:
     return location
 
 
-# Browser HTML commonly contains stray closing tags; every libxml2 reports them.
+# Why: browsers' HTML often has stray closing tags; every libxml2 reports them.
 HTML_RECOVERIES = frozenset({"ERR_TAG_NAME_MISMATCH"})
-# libxml2 2.14 parses HTML as HTML5 does and reports none of these; the 2.11.9
-# that lxml's Windows wheels bundle (#121) reports each one where a browser
-# repairs the markup. Accepted only below 2.14, so newer libxml2 is unchanged.
-# Seen on live pages: the first four. In the suite's fixtures and message
-# bodies under 2.11: the rest. A misplaced html, head or body tag, which 2.14
-# rejects too, is accepted only there.
+# Why: see docs/adr/0003-libxml2-recoveries-before-2-14.md
 HTML_RECOVERIES_BEFORE_2_14 = HTML_RECOVERIES | frozenset(
     {
-        "ERR_ATTRIBUTE_REDEFINED",  # a repeated attribute; the first one is kept
-        "ERR_NAME_REQUIRED",  # a stray character where a name belongs
-        "ERR_ENTITYREF_SEMICOL_MISSING",  # "&nbsp" without its ";"
-        "HTML_UNKNOWN_TAG",  # an element HTML 4 does not list, such as nobr
-        "ERR_INVALID_CHAR",  # a control character, dropped; 2.14 keeps it
-        "ERR_SPACE_REQUIRED",  # "<?" without an XML processing instruction
-        "ERR_GT_REQUIRED",  # a start tag the document ends inside
-        "ERR_COMMENT_ABRUPTLY_ENDED",  # "<!-->"
-        "HTML_INCORRECTLY_OPENED_COMMENT",  # "<!" that starts no comment
-        "HTML_STRUCURE_ERROR",  # a misplaced DOCTYPE, html, head or body tag
+        "ERR_ATTRIBUTE_REDEFINED",  # Why: a repeated attribute; the first one is kept
+        "ERR_NAME_REQUIRED",  # Why: a stray character where a name belongs
+        "ERR_ENTITYREF_SEMICOL_MISSING",  # Why: "&nbsp" without its ";"
+        "HTML_UNKNOWN_TAG",  # Why: an element HTML 4 does not list, such as nobr
+        "ERR_INVALID_CHAR",  # Why: a control character, dropped; 2.14 keeps it
+        "ERR_SPACE_REQUIRED",  # Why: "<?" without an XML processing instruction
+        "ERR_GT_REQUIRED",  # Why: a start tag the document ends inside
+        "ERR_COMMENT_ABRUPTLY_ENDED",  # Why: "<!-->"
+        "HTML_INCORRECTLY_OPENED_COMMENT",  # Why: "<!" that starts no comment
+        "HTML_STRUCURE_ERROR",  # Why: a misplaced DOCTYPE, html, head or body tag
     }
 )
 _LEGACY_REFERENCES = frozenset(name for name in html5 if not name.endswith(";"))
-# A named reference without its ";", which libxml2 2.11 keeps as text.
+# Why: libxml2 2.11 keeps a named reference without its ";" as text.
 _BARE_REFERENCE = re.compile(r"&[A-Za-z][A-Za-z0-9]*+(?!;)")
-# An escaped "&" before a name; parsed, it looks like a bare reference.
+# Why: an escaped "&" before a name looks like a bare reference once parsed.
 _ESCAPED_REFERENCE = re.compile(
     r"&(?:amp;|#0*38;|#[xX]0*26;)([A-Za-z][A-Za-z0-9]*+)(?!;)"
 )
@@ -210,9 +203,7 @@ def parse_html_document(
         )
     except (UnicodeError, etree.LxmlError, ValueError):
         failed = True
-    # Accept only the repairs a browser makes too; semantic tables, spans, IDs
-    # and bounds still validate independently. Do not blanket-ignore arbitrary
-    # parser errors, such as an exhausted allocation.
+    # Why: accept only repairs browsers make; other parser errors still fail.
     recoveries = (
         HTML_RECOVERIES
         if etree.LIBXML_VERSION >= (2, 14)
@@ -353,7 +344,7 @@ def parse_profile(body: bytes) -> ProfileFields:
     for table in document.iter("table"):
         fields: dict[str, str] = {}
         for row in table.iter("tr"):
-            # Do not inherit rows of a nested table into its parent.
+            # Why: rows of a nested table are not its parent's fields.
             if next(row.iterancestors("table"), None) is not table:
                 continue
             cells = [child for child in row if child.tag in ("td", "th")]
@@ -389,7 +380,7 @@ def parse_profile(body: bytes) -> ProfileFields:
         if value in ("", PROFILE_LUCKY_NUMBER_DISABLED):
             lucky = LuckyNumber(Availability.UNAVAILABLE)
         elif re.fullmatch(r"[0-9]{1,4}", value):
-            # No evidenced civil date in this marker. Never fabricate today's date.
+            # Why: the marker gives no date, so today's date is never assumed.
             lucky = LuckyNumber(Availability.AVAILABLE, int(value))
         else:
             raise LibrusError(ErrorKind.PARSE)

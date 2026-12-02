@@ -17,7 +17,7 @@ from librus_python_api.config import (
 from librus_python_api.diagnostics import DiagnosticSink
 from librus_python_api.service import LibrusService
 
-# Only sent to the loopback server, which does not authenticate this value.
+# Why: only the loopback server sees it, and it does not check the value.
 FIXTURE_SECRET = "fixture-only-never-valid"
 
 
@@ -28,8 +28,7 @@ async def serve(app: web.Application) -> AsyncIterator[str]:
     try:
         await web.TCPSite(runner, "127.0.0.1", 0).start()
         port = runner.addresses[0][1]
-        # Windows resolves "localhost" to ::1 first, and a connection to a port
-        # nobody listens on there takes about 2 s to fail; listen on it too.
+        # Why: Windows tries ::1 first for localhost, and a dead port there takes 2 s.
         with suppress(OSError):
             await web.TCPSite(runner, "::1", port).start()
         yield f"http://localhost:{port}"
@@ -47,13 +46,12 @@ class SchoolFixture:
         self.logins: dict[str, int] = {}
         self.profile_status: dict[str, int] = {}
         self.expire_profile: dict[str, int] = {}
-        # Pages to answer with LOGGED_OUT_PAGE before the real one.
+        # Why: pages answer LOGGED_OUT_PAGE that many times before the real one.
         self.logged_out: dict[str, int] = {}
         self.challenge = False
         self.malformed_identity = False
         self.identity_mode = "json"
-        # `Me.Account.GroupId` per login; a login absent here gets the default,
-        # and None omits the field.
+        # Why: `Me.Account.GroupId` per login; absent uses the default, None omits it.
         self.account_groups: dict[str, object] = {}
         self.default_account_group: object = None
         self.cookie_missing = False
@@ -173,7 +171,7 @@ class SchoolFixture:
         if login in self.profile_status:
             return web.Response(status=self.profile_status[login])
         return web.Response(
-            # The login comes from a request cookie; never reflect it as markup.
+            # Why: the login comes from a request cookie; never reflect it as markup.
             text=profile_html(school=f"Fixture School {escape(login)}"),
             content_type="text/html",
         )
@@ -210,7 +208,7 @@ class SchoolFixture:
         )
 
 
-# Invented counter menu; every Synergia page carries one, including /informacja.
+# Why: every Synergia page carries a counter menu, including /informacja.
 GRAPHIC_MENU = """<div id="graphic-menu"><ul>
     <li><a href="/przegladaj_oceny/uczen">Grades fixture</a>
     <a class="button counter">2</a></li>
@@ -223,7 +221,7 @@ GRAPHIC_MENU = """<div id="graphic-menu"><ul>
     </ul></div>"""
 
 
-# Synergia's 200 answer to a session it no longer knows: no menu, no data.
+# Why: Synergia's 200 answer to a session it no longer knows: no menu, no data.
 LOGGED_OUT_PAGE = (
     "<!doctype html><html><head><title>LIBRUS Synergia</title></head>"
     '<body><div id="page"><div class="container static">'

@@ -27,7 +27,7 @@ from scripts.live_check.report import (
 )
 
 BASE_READS = frozenset({"identity"})
-# No retry, no reauthentication: these end the login's run.
+# Why: no retry, no reauthentication: these end the login's run.
 FATAL_KINDS = frozenset(
     kind.value
     for kind in (
@@ -71,7 +71,7 @@ async def execute(
                 and prerequisite.status is Status.ERROR
                 and prerequisite.kind in AVAILABILITY_KINDS
             ):
-                # Not reachable for this account, like its prerequisite.
+                # Why: not reachable for this account, like its prerequisite.
                 return StepResult(check.name, Status.ERROR, kind=prerequisite.kind)
             return StepResult(check.name, Status.NOT_RUN)
     if not check.requires(context.client):

@@ -96,7 +96,7 @@ class MessageCaptureTransport(ReadOnlyCaptureTransport):
     ) -> TransportResponse:
         self.audit.admit(endpoint, form)
         session = self._get_session()
-        # Count every actual attempt rather than a dependency's hidden GET replay.
+        # Why: count every attempt, not a dependency's hidden GET replay.
         session._retry_connection = False
         try:
             response = await super()._exchange(endpoint, url, budget, form)
@@ -128,8 +128,7 @@ async def discover(client: AccountClient, budget: RequestBudget) -> None:
             "messages_" + folder.value, budget, form=message_page_form(folder, 0)
         )
         client._validate_read_response(response, "text/html")
-        # Only inspect pagination, not private rows. An unknown display keeps the
-        # discovery to one page; diagnose it offline rather than guessing a count.
+        # Why: read pagination only, never private rows; unknown displays stay 1 page.
         from lxml import html
 
         document = html.document_fromstring(response.body.decode())

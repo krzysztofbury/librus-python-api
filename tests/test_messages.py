@@ -111,7 +111,7 @@ def test_multiline_text_class_order_and_numeric_bold_preserve_rendered_semantics
         ].unread
         is False
     )
-    # A DST fold is wall time on the page, never an invented UTC instant.
+    # Why: a DST fold is wall time on the page, never an invented UTC instant.
     fold = parse(body.replace("2026-10-02 08:15:30", "2026-10-25 02:30:00"))[0][
         0
     ].timestamp
@@ -289,7 +289,7 @@ def test_mid_page_resume_survives_read_state_change() -> None:
                 first = await client.messages(max_pages=1, limit=1)
                 assert first.next_cursor is not None
                 assert first.next_cursor.offset == 1
-                # Row 101 was opened (marked read) before the caller resumed.
+                # Why: row 101 was opened (marked read) before the caller resumed.
                 body = messages_html(
                     count=3, rows=message_row(unread=False) + message_row("102")
                 )

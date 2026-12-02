@@ -49,7 +49,7 @@ from tests.reads_support import (
 from tests.school_reads_support import ARCHIVE_LOADING, VIEW_DISABLED, warning_html
 from tests.timetable_support import MONDAY
 
-# portal, authorization form, credential submission, callback, identity
+# Why: portal, authorization form, credentials, callback and identity.
 LOGIN_REQUESTS = 5
 
 type Scenario = Callable[[ReadsFixture, Any], Awaitable[None]]
@@ -179,8 +179,7 @@ def test_view_disabled_by_school_is_typed_for_every_page(
 
 
 def test_a_temporarily_unavailable_view_is_neither_paused_nor_cached() -> None:
-    # 1.11.0: the archive's loading notice was MaintenanceError in 1.10.3, which
-    # elsewhere means Synergia is down. The next read goes out at once.
+    # Why: the archive loading notice is not an outage, so nothing pauses.
     async def scenario(fixture: ReadsFixture, service: Any) -> None:
         client = service.account("student")
         archive = read(client, "student", "school_year_archive")
@@ -288,7 +287,7 @@ def invalid_calls(client: AccountClient) -> list[Callable[[], Awaitable[Any]]]:
         lambda: client.grade_detail("../1357"),
         lambda: client.grade_detail(1357),  # type: ignore[arg-type]
         lambda: client.subject_frequency(datetime(2026, 1, 1)),
-        lambda: client.timetable(date(2026, 10, 6)),  # a Tuesday
+        lambda: client.timetable(date(2026, 10, 6)),  # Why: a Tuesday
         lambda: client.timetable(datetime(2026, 10, 5)),
         lambda: client.timetable("2026-10-05"),  # type: ignore[arg-type]
         lambda: client.agenda(2026, 13),

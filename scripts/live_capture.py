@@ -38,8 +38,7 @@ from librus_python_api.scheduler import RequestScheduler
 from librus_python_api.transport import AiohttpTransport
 
 REPOSITORY = Path(__file__).resolve().parent.parent
-# Ordinary reads plus view-selection POSTs, which change only the filter shown
-# in that login's own session. Messages, sends and read-once routes stay out.
+# Why: view POSTs change only that login's filter; read-once routes stay out.
 ALLOWED = frozenset(
     {
         "identity",
@@ -76,8 +75,7 @@ ALLOWED = frozenset(
 
 
 def _posix_only() -> None:
-    # Captures hold raw school pages; their privacy is the 0o700 directory and
-    # 0o600 files, which Windows ignores.
+    # Why: captures rely on 0o700/0o600 modes for privacy, which Windows ignores.
     if sys.platform == "win32":
         raise SystemExit(
             "Captures need POSIX owner-only permissions: run on Linux or macOS"
@@ -87,7 +85,7 @@ def _posix_only() -> None:
 def private_directory(path: Path) -> Path:
     _posix_only()
     resolved = path.expanduser().resolve()
-    # Any Git work tree could be committed and published, not only this one.
+    # Why: any Git work tree could be committed and published, not only this one.
     if any((folder / ".git").exists() for folder in (resolved, *resolved.parents)):
         raise SystemExit("Refusing to write private captures inside a Git work tree")
     resolved.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -182,7 +180,7 @@ class CapturingTransport(ReadOnlyCaptureTransport):
             if run.logins > 1:
                 raise SystemExit("Refusing a second credential submission")
         elif not endpoint_id.startswith("login_") and endpoint_id not in ALLOWED:
-            # An ordinary error: the run records the failed step and continues.
+            # Why: an ordinary error lets the run record the step and continue.
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
         response = await super().request(
             endpoint_id, budget, form=form, reference_id=reference_id
@@ -215,7 +213,8 @@ async def capture(
     async def step(name: str, read: Callable[[], Awaitable[Any]]) -> Any:
         try:
             result = await read()
-        except Exception as error:  # Diagnosis continues past a failed family.
+        except Exception as error:
+            # Why: diagnosis continues past a failed family.
             frame = traceback.extract_tb(error.__traceback__)[-1]
             outcomes.append(
                 {"step": name, "error": type(error).__name__, "at": frame.name}
@@ -274,15 +273,14 @@ async def capture(
             lambda: client.gateway_attendance(budget=budget, max_age_seconds=60),
         )
         if rows is not None and rows.items:
-            # One school day keeps the per-lesson metadata fan-out small.
+            # Why: one school day keeps the per-lesson metadata fan-out small.
             day = max(row.day for row in rows.items)
             await step(
                 "subject_frequency",
                 lambda: client.subject_frequency(day, day, budget=budget),
             )
         await step("class_free_days", lambda: client.class_free_days(budget=budget))
-        # Parent logins only (`GroupId` 5); any other login fails as
-        # UNSUPPORTED_CAPABILITY without a request.
+        # Why: parent logins only (`GroupId` 5); others fail without a request.
         await step("justifications", lambda: client.justifications(budget=budget))
         monday = today - timedelta(days=today.weekday())
         await step("timetable", lambda: client.timetable(monday, budget=budget))
@@ -315,8 +313,7 @@ async def capture(
             await step(
                 "agenda_detail", lambda: client.agenda_detail(events[0], budget=budget)
             )
-        # Open only an assignment already marked done, so a possible read
-        # marker on the detail page cannot change the account's state.
+        # Why: a read marker on a done assignment cannot change the account state.
         done = [
             item.reference
             for item in (homework.items if homework is not None else ())

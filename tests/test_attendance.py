@@ -92,8 +92,7 @@ E_EXCUSE = (
 
 
 def test_an_e_excuse_notice_is_kept_as_metadata() -> None:
-    # Observed live on 2026-11-06: an absence excused through the module gets
-    # this fixed line after Dodał, and every attendance read failed.
+    # Why: a module-excused absence adds this fixed line after Dodał.
     extra = "Lekcja: Fixture Biology<br>Dodał: Fixture Parent<br>" + E_EXCUSE
     (row,) = parse_attendance(
         attendance_html(first=attendance_box(extra=extra)).encode()

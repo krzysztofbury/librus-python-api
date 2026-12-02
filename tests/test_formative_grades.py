@@ -52,8 +52,7 @@ def pinned_grade(href: str | None = FORMATIVE_PATH) -> NumericGrade:
 
 
 def test_stored_grade_identities_do_not_change() -> None:
-    # Computed on 1.3.0. Grades have no native ID, so the canonical ID hashes
-    # every dataclass field; a new field would make every stored grade "new".
+    # Why: grades have no native ID, so a new field would make every grade "new".
     assert canonical_notification_id(NotificationCategory.GRADES, pinned_grade()) == (
         "2384843cf4cd40edb863b9d28fc18b22d12a865587676a7ad77ce3ebba2bd6bf"
     )
@@ -156,14 +155,14 @@ def test_formative_table_is_read_and_grid_boxes_are_flagged() -> None:
 
 
 def test_a_page_without_the_section_has_no_formative_grades() -> None:
-    # WEEK or LAST_LOGIN views may not render the section at all.
+    # Why: WEEK or LAST_LOGIN views may not render the section at all.
     records = parse_grade_records(grades_html().encode())
     assert records.formative == ()
     assert records.numeric[0].formative_id is None
 
 
 def test_a_grouped_subject_spans_its_rows() -> None:
-    # Synthetic coverage of an unobserved grouping (for example category sort).
+    # Why: an unobserved grouping (for example category sort) still parses.
     rows = (
         formative_row("Fixture Science", rowspan="3", detail="911")
         + '<tr class="line1">'
@@ -316,8 +315,7 @@ def test_grades_window_filters_formative_items_by_inclusive_dates() -> None:
     asyncio.run(scenario())
 
 
-# Observed 2026-10-08: the page's template box is an ordinary grade link to
-# detail ID 000000 inside a separate hidden table with no THEAD.
+# Why: the live template box links detail 000000 in a hidden table, no THEAD.
 HIDDEN_TEMPLATE = (
     '<table class="decorated stretch" style="display: none;"><tbody>'
     '<tr class="line0"><td></td><td></td><td><span class="grade-box">'
@@ -333,7 +331,7 @@ def test_the_observed_hidden_template_table_is_still_ignored() -> None:
 
 
 def test_unrelated_header_markup_is_never_read_as_formative_labels() -> None:
-    # Before 1.4.0 other tables' headers were never rendered as text.
+    # Why: before 1.4.0 other tables' headers were never rendered as text.
     form_table = (
         "<table><thead><tr><td><form><select></select></form></td></tr></thead>"
         "<tbody><tr><td></td></tr></tbody></table>"

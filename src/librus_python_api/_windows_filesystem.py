@@ -19,12 +19,14 @@ import winerror
 from librus_python_api.exceptions import ErrorKind, LibrusError
 
 _TRUSTED_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}
-# Another process's SQLite deletes its rollback journal when it commits. A
-# sidecar that is gone or pending deletion when it is opened is retried this
-# often before the open failure stands.
+# Why: a committing SQLite process deletes its journal, racing a sidecar open.
 _SIDECAR_ATTEMPTS = 40
 _SIDECAR_RETRY_SECONDS = 0.025
 _MAX_PATH_COMPONENTS = 128
+_OBJECT_AND_CONTAINER_INHERIT = 0x3
+_NO_PROPAGATE_INHERIT_ACE = 0x4
+_FILE_ALL_ACCESS = 0x1F01FF
+_SE_DACL_PROTECTED = 0x1000
 _MAX_ACES = 16
 _ACL_FILESYSTEMS = {"NTFS", "REFS"}
 
@@ -67,8 +69,7 @@ def _handle(descriptor: int) -> int:
 
 
 def _discard_exclusive(native: int) -> None:
-    # Only called after CREATE_NEW succeeded. Delete by owned handle, never by
-    # a guessed random path which could refer to a preexisting collision.
+    # Why: a guessed path could name a preexisting collision; the handle cannot.
     _call(
         lambda: win32file.SetFileInformationByHandle(
             native, win32file.FileDispositionInfo, True
@@ -112,17 +113,17 @@ def _private(
             raise LibrusError(ErrorKind.STORAGE)
         if (
             win32security.ConvertSidToStringSid(ace[2]) == user
-            and ace[0][1] & 3 == 3  # OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE
-            and not ace[0][1] & 4  # NO_PROPAGATE_INHERIT_ACE
-            and ace[1] & 0x1F01FF == 0x1F01FF  # FILE_ALL_ACCESS
+            and ace[0][1] & _OBJECT_AND_CONTAINER_INHERIT
+            == _OBJECT_AND_CONTAINER_INHERIT
+            and not ace[0][1] & _NO_PROPAGATE_INHERIT_ACE
+            and ace[1] & _FILE_ALL_ACCESS == _FILE_ALL_ACCESS
         ):
             inheritable_user = True
     if directory and (
-        not descriptor.GetSecurityDescriptorControl()[0] & 0x1000  # SE_DACL_PROTECTED
+        not descriptor.GetSecurityDescriptorControl()[0] & _SE_DACL_PROTECTED
         or not inheritable_user
     ):
-        # SQLite creates its own journal files. A private directory without an
-        # inheritable ACL can give those files the process's broader default DACL.
+        # Why: without it, SQLite journals may get the process's broader default DACL.
         raise LibrusError(ErrorKind.STORAGE)
 
 
@@ -203,8 +204,7 @@ class WindowsDirectory:
         self._user, self._owner = _call(_principal)
         _call(lambda: _path_boundary(path))
         try:
-            # Pin top-down before opening any child by path. Checking ancestors
-            # without retaining their handles leaves an ancestor-rename race.
+            # Why: unpinned ancestors could be renamed between the check and the open.
             for parent in reversed(path.parents):
                 self._parents.append(_call(partial(_pin, parent, private=False)))
             if create:
@@ -316,12 +316,7 @@ class WindowsDirectory:
             os.close(descriptor)
 
     def check_sidecar(self, name: str, maximum: int) -> None:
-        # A private pinned parent excludes other OS principals from replacement.
-        # Same-user writers remain outside the threat boundary on both platforms.
-        # Between the lstat and the open, another process's commit can delete
-        # the journal, or leave it pending deletion, and the open fails. Once
-        # it is gone it is absent, as on POSIX; a sidecar that stays and still
-        # cannot be opened fails closed after the bounded retries.
+        # Why: a private pinned parent shuts out other OS users; same-user is trusted.
         for attempt in range(_SIDECAR_ATTEMPTS):
             try:
                 (self.path / name).lstat()
@@ -396,9 +391,7 @@ def publish_file(
                 winerror.ERROR_FILE_EXISTS,
             ):
                 continue
-            # Windows can report ACCESS_DENIED for an existing directory or link.
-            # This check only decides whether to try another name after a failed
-            # no-replace commit; it never authorizes replacement.
+            # Why: ACCESS_DENIED may mean an existing name; it only moves to the next.
             if error.winerror == winerror.ERROR_ACCESS_DENIED and os.path.lexists(
                 directory.path / candidate
             ):

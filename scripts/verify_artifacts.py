@@ -40,7 +40,7 @@ def verify(directory: Path) -> None:
         roots = {path.parts[0] for path in paths}
         assert len(roots) == 1
         allowed = {
-            ".gitignore",  # Hatch includes VCS ignore rules in source archives.
+            ".gitignore",  # Why: Hatch includes VCS ignore rules in source archives.
             "src",
             "pyproject.toml",
             "uv.lock",

@@ -141,7 +141,7 @@ def test_four_login_profile_reads_coalesce_reuse_and_never_merge_by_student() ->
                     with pytest.raises(FrozenInstanceError):
                         result.school = "modified"  # type: ignore[misc]
                 assert fixture.logins == dict.fromkeys(aliases, 1)
-                # 5 login/verification requests and 1 profile request per login.
+                # Why: 5 login and verification requests and 1 profile read per login.
                 assert (
                     len(fixture.calls) == service.snapshot().requests_dispatched == 24
                 )
@@ -265,9 +265,9 @@ def test_safe_recovery_is_one_reauthentication_with_original_budget(
     ("body", "logged_out"),
     [
         (LOGGED_OUT_PAGE, True),
-        # A signed-in timetable has no menu, but its own heading.
+        # Why: a signed-in timetable has no menu, but its own heading.
         ('<html><body><h2 class="inside">Plan lekcji</h2></body></html>', False),
-        # The heading on a signed-in page is a denial, not a lost session.
+        # Why: that heading on a signed-in page is a denial, not a lost session.
         (
             '<html><body><div id="graphic-menu"></div>'
             '<h2 class="inside">Brak dostępu</h2></body></html>',
@@ -285,8 +285,7 @@ def test_logged_out_page_needs_its_heading_and_no_menu(
 
 @pytest.mark.parametrize("pages", [1, 2])
 def test_a_logged_out_page_is_read_again_once_in_a_fresh_session(pages: int) -> None:
-    # Synergia answers a session it no longer knows with a 200 page without
-    # the menu; an established session is signed in again and read once more.
+    # Why: Synergia answers an unknown session with a 200 page without the menu.
     async def scenario() -> None:
         fixture = SchoolFixture()
         async with serve(fixture.app()) as origin:
@@ -298,12 +297,12 @@ def test_a_logged_out_page_is_read_again_once_in_a_fresh_session(pages: int) -> 
                 if pages == 1:
                     assert (await client.student_information()).register_number == 12
                 else:
-                    # The fresh session got the same page: a layout, not an expiry.
+                    # Why: the fresh session got the same page: a layout, not an expiry.
                     with pytest.raises(ParseError) as caught:
                         await client.student_information()
                     assert isinstance(caught.value.__cause__, SessionExpiredError)
                     assert "'Brak dostępu'" in (describe_failure(caught.value) or "")
-                    # Signing in again at once cannot help: no request, no login.
+                    # Why: signing in again at once cannot help.
                     before = len(fixture.calls)
                     with pytest.raises(ParseError):
                         await client.student_information()
@@ -483,7 +482,7 @@ def test_identity_parser_rejects_required_field_and_id_failures(body: bytes) -> 
 
 @pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e9999"])
 def test_nonfinite_json_in_unknown_fields_is_not_trusted(number: str) -> None:
-    # Otherwise-valid identity: must fail at JSON validation, not missing fields.
+    # Why: an otherwise-valid identity, so only JSON validation can fail it.
     body = (
         '{"Me":{"Account":{"Id":"17","FirstName":"Fixture"},'
         '"User":{"Id":"43","FirstName":"Fixture"}},"extra":' + number + "}"
@@ -497,7 +496,7 @@ def test_nonfinite_json_in_unknown_fields_is_not_trusted(number: str) -> None:
 def test_profile_parser_uses_semantics_and_explicit_optional_availability(
     lucky: str,
 ) -> None:
-    # No marker, the "?" reported where no number is drawn, or an empty one.
+    # Why: no marker, "?" where no number is drawn, or an empty one.
     fields = parse_profile(profile_html(lucky=lucky).encode())
     assert fields.register_number == 12
     assert fields.lucky_number.availability == Availability.UNAVAILABLE
@@ -731,7 +730,7 @@ def test_lucky_number_marker_is_matched_by_whole_class_token(
 
 
 def test_profile_reads_student_rows_and_ignores_login_owner_rows() -> None:
-    # Observed layout: student rows, then the logged-in user's own rows.
+    # Why: the page lists student rows, then the logged-in user's own rows.
     body = """<html><body><h2>Informacja</h2>
     <table class="decorated big center form"><thead><tr><td>Uczeń</td></tr></thead>
     <tr><th>Imię i nazwisko ucznia</th><td>Fixture Student</td></tr>

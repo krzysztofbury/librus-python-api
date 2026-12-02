@@ -46,7 +46,7 @@ def validate_selection(
         raise LibrusError(ErrorKind.INVALID_INPUT)
     if cursor is None:
         return
-    # Cursors are caller-supplied dataclasses, not authenticated opaque tokens.
+    # Why: cursors are caller-supplied dataclasses, not authenticated tokens.
     if not isinstance(cursor, CompletedLessonsCursor):
         raise LibrusError(ErrorKind.INVALID_INPUT)
     if (
@@ -99,12 +99,11 @@ def _pagination(document: html.HtmlElement, page: int) -> tuple[int, int | None]
         raise LibrusError(ErrorKind.PARSE)
     if match[3] is None:
         return count, None
-    # Some schools append the item range: "Pozycje first..last z total".
+    # Why: some schools append the item range: "Pozycje first..last z total".
     first, last, total = int(match[3]), int(match[4]), int(match[5])
     if not 1 <= first <= last <= total:
         raise LibrusError(ErrorKind.PARSE)
-    # The range must agree with the page count (#196): the first page starts
-    # at the first item, only the last page ends at the total.
+    # Why: only the first page starts at item 1, only the last ends at total (#196).
     if (current == 1 and first != 1) or ((current == count) != (last == total)):
         raise LibrusError(ErrorKind.PARSE)
     return count, last - first + 1
@@ -132,7 +131,7 @@ def _optional_columns(table: html.HtmlElement) -> frozenset[int]:
                     raise LibrusError(ErrorKind.PARSE)
                 positions.add(position)
             position += span
-        # A labelled header must describe exactly the row layout it extends.
+        # Why: a labelled header must describe exactly the row layout it extends.
         if position != COMPLETED_LESSONS_COLUMNS + len(positions):
             raise LibrusError(ErrorKind.PARSE)
     return frozenset(positions)
@@ -179,7 +178,7 @@ def _lesson(
     ):
         raise LibrusError(ErrorKind.PARSE)
     for index in optional:
-        # Content in an optional column is not modelled; never drop it silently.
+        # Why: optional-column content is not modelled; never drop it silently.
         if any(isinstance(node.tag, str) for node in cells[index]) or markup.text(
             cells[index], SCHOOL_MAX_FIELD_LENGTH
         ):
@@ -207,8 +206,7 @@ def _lesson(
     raw_number, combined, topic, z_value, symbol = values
     if raw_number not in {"", "-"} and re.fullmatch(r"[0-9]{1,2}", raw_number) is None:
         raise LibrusError(ErrorKind.PARSE)
-    # Some schools render "<b>Subject</b>, <br>Teacher" or pad the comma. More
-    # than one comma leaves the subject/teacher boundary ambiguous, so fail.
+    # Why: schools render "<b>Subject</b>, <br>Teacher"; two commas are ambiguous.
     names = [name.strip() for name in combined.split(",")]
     if len(names) > 2:
         raise LibrusError(ErrorKind.PARSE)
@@ -246,7 +244,7 @@ def parse_completed_lessons(
     completed_lessons_form(start, end, page)
     document = parse_page(body)
     count, reported = _pagination(document, page)
-    # A date-filter form table shares the "decorated" class with the data table.
+    # Why: a date-filter form table shares the "decorated" class with the data.
     tables = [
         t
         for t in document.iter("table")
@@ -282,13 +280,13 @@ def parse_completed_lessons(
         raise LibrusError(ErrorKind.PARSE)
     if (items and empty) or (not items and (not empty or count != 1 or page != 0)):
         raise LibrusError(ErrorKind.PARSE)
-    # An unrecognized notice next to an empty marker is not a valid empty page.
+    # Why: an unknown notice next to an empty marker is not a valid empty page.
     if empty and (
         not markup.text(empty[0], SCHOOL_MAX_FIELD_LENGTH) or page_notices(document)
     ):
         raise LibrusError(ErrorKind.PARSE)
     rows = tuple(items)
-    # Domain values, not HTML/CSRF noise or redacted reprs, define page integrity.
+    # Why: domain values, not HTML/CSRF noise or redacted reprs, define integrity.
     fingerprint = hashlib.sha256(
         repr(tuple(astuple(i) for i in rows)).encode()
     ).hexdigest()

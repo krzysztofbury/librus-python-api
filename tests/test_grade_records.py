@@ -52,7 +52,7 @@ from tests.http_support import serve
 def test_grade_date_is_a_civil_date_with_optional_display_weekday(
     day: str, expected: str
 ) -> None:
-    # The short Sunday label was observed in a guarded structure-only capture.
+    # Why: a live page showed the short Sunday label "nd." beside "ndz.".
     result = parse_grade_records(grades_html(first=grade_box(day=day)).encode())
     (grade,) = result.numeric
     assert grade.day.isoformat() == expected
@@ -66,8 +66,7 @@ def test_grade_date_is_a_civil_date_with_optional_display_weekday(
         "2026-09-30 (unknown)",
         "2026-09-30 12:00",
         "",
-        # A known label for another day of the week: Sunday shown as Monday,
-        # and both Sunday labels on a Monday.
+        # Why: known weekday labels naming the wrong day of the week.
         "2026-11-15 (pon.)",
         "2026-11-16 (ndz.)",
         "2026-11-16 (nd.)",
@@ -148,8 +147,7 @@ def test_behaviour_points_are_a_typed_value_beside_the_grades() -> None:
         ),
         BehaviourPoints(2, -7, ()),
     )
-    # The page's grades are the same as with plain behaviour cells, so the
-    # notification identities built from them do not change either.
+    # Why: same grades as plain behaviour cells keep notification identities.
     plain = parse_grade_records(_with_behaviour("-", "-"))
     assert plain.behaviour_points == ()
     assert (records.numeric, records.descriptive, records.averages) == (
@@ -187,7 +185,7 @@ def _spanning_behaviour_row(cell: str) -> str:
 
 
 def test_a_spanning_tally_alone_parses_without_an_item() -> None:
-    # It parsed before 1.10.0; its period would be a guess, so no item.
+    # Why: a spanning tally's period would be a guess, so it yields no item.
     records = parse_grade_records(
         grades_html(rows=_spanning_behaviour_row(behaviour_points())).encode()
     )
@@ -219,8 +217,7 @@ def test_a_behaviour_row_whose_last_cell_runs_past_the_header_parses() -> None:
         usual.numeric,
         usual.behaviour_points,
     )
-    # The last cell covers the annual average and the annual grade, so the
-    # average is not a value of its own.
+    # Why: the last cell spans the annual average and grade: no average value.
     assert [
         (a.semester, a.value.availability)
         for a in records.averages
@@ -241,15 +238,11 @@ def test_a_behaviour_row_whose_last_cell_runs_past_the_header_parses() -> None:
 @pytest.mark.parametrize(
     "row",
     [
-        # An inner cell is one column wider; the last cell still starts inside
-        # the table, and the summary fields would read shifted cells.
+        # Why: an inner cell one column wider makes the summary read shifted cells.
         _overflowing_behaviour_row((2, 3, 2)),
         _overflowing_behaviour_row((1, 3, 3)),
-        # The last cell runs two columns past the header.
         _overflowing_behaviour_row((2, 2, 4)),
-        # The extra column comes from an inner cell; the last starts outside.
         _overflowing_behaviour_row((4, 2, 1)),
-        # A full-width row with one more cell after it.
         _overflowing_behaviour_row((2, 2, 2)).replace(
             "</td></tr>", "</td><td>-</td></tr>"
         ),
@@ -289,7 +282,6 @@ def _behaviour_cells(*cells: tuple[int, str]) -> str:
 @pytest.mark.parametrize(
     ("row", "expected"),
     [
-        # The observed row (behaviour_row) with distinct summary values.
         (
             _behaviour_cells(
                 (2, TALLY),
@@ -301,8 +293,7 @@ def _behaviour_cells(*cells: tuple[int, str]) -> str:
             ),
             ("good", "fair", "very good"),
         ),
-        # A field merged with the average beside it, as the point table and
-        # #189 show the annual grade.
+        # Why: the point table and #189 merge the annual grade with the average.
         (
             _behaviour_cells(
                 (2, TALLY), (1, "good"), (2, TALLY), (1, "fair"), (2, "very good")
@@ -339,16 +330,13 @@ def test_a_behaviour_field_may_share_a_cell_with_columns_other_than_grades(
 @pytest.mark.parametrize(
     "row",
     [
-        # #192: the second points cell runs over the predicted grade's column.
         _behaviour_cells(
             (2, TALLY), (1, "good"), (3, TALLY), (1, "-"), (1, "very good")
         ),
-        # The first points cell runs over the midterm's column.
         _behaviour_cells(
             (3, TALLY), (2, TALLY), (1, "fair"), (1, "-"), (1, "very good")
         ),
-        # The midterm's cell runs over the second current-grades column: even
-        # "-" may be that column's, so it is not read as the midterm.
+        # Why: even "-" may belong to the grades column, so it is not the midterm.
         _behaviour_cells(
             (2, TALLY),
             (2, "-"),
@@ -357,7 +345,6 @@ def test_a_behaviour_field_may_share_a_cell_with_columns_other_than_grades(
             (1, "-"),
             (1, "very good"),
         ),
-        # One tally cell over both periods (test_a_spanning_tally_alone...).
         _spanning_behaviour_row(behaviour_points()),
     ],
     ids=[
@@ -371,7 +358,7 @@ def test_a_behaviour_field_never_comes_from_a_current_grades_cell(row: str) -> N
     body = grades_html(rows=row).encode()
     with pytest.raises(ParseError):
         parse_final_grades(body)
-    # Grade records read no summary value from the row, so they still parse.
+    # Why: grade records read no summary value from the row.
     records = parse_grade_records(body)
     assert [g.subject for g in records.numeric] == ["Fixture Language"]
 
@@ -379,16 +366,24 @@ def test_a_behaviour_field_never_comes_from_a_current_grades_cell(row: str) -> N
 @pytest.mark.parametrize(
     "tooltip",
     [
-        # A label outside the observed set.
         BEHAVIOUR_TOOLTIP + "<br/>Kategoria: Fixture",
         BEHAVIOUR_TOOLTIP.replace("Zakres od", "Zakres"),
-        # A missing first line: the tooltip opens with a label.
         BEHAVIOUR_TOOLTIP.partition("<br/>")[2],
         "Dodał: Teacher Fixture<br/>" + BEHAVIOUR_TOOLTIP.partition("<br/>")[2],
         BEHAVIOUR_TOOLTIP.replace("<br />Data wystawienia: 2026-09-21", ""),
         BEHAVIOUR_TOOLTIP.replace("2026-09-21", "2026-02-30"),
         BEHAVIOUR_TOOLTIP.replace("Data wystawienia", "Data"),
         "",
+    ],
+    ids=[
+        "unknown-label",
+        "renamed-range-label",
+        "missing-first-line",
+        "label-as-first-line",
+        "no-issue-date",
+        "impossible-date",
+        "renamed-date-label",
+        "empty",
     ],
 )
 def test_behaviour_point_entry_tooltip_fails_closed(tooltip: str) -> None:
@@ -453,8 +448,7 @@ def test_behaviour_points_shown_by_both_tables_are_one_item() -> None:
 
 
 def test_behaviour_grade_symbol_entries_are_grades_with_their_category() -> None:
-    # Reported in #114 from a synthetic example: the point-entry layout with a
-    # grade symbol and no points cell made the whole grades read fail.
+    # Why: #114, the grade-symbol entry with no points cell failed the read.
     records = parse_grade_records(
         _with_behaviour(
             behaviour_grade_box(), behaviour_grade_box("bdb", "bardzo dobre", "904")
@@ -476,7 +470,7 @@ def test_behaviour_grade_symbol_entries_are_grades_with_their_category() -> None
     assert [g.subject for g in records.numeric if g.subject != "Zachowanie"] == [
         "Fixture Language"
     ]
-    # The reporter's reproduction: the entry in an ordinary-width row.
+    # Why: the reporter's reproduction, in an ordinary-width row.
     alone = parse_grade_records(
         grades_html(first=behaviour_grade_box(), subject="Zachowanie").encode()
     )
@@ -493,7 +487,7 @@ def test_behaviour_grade_symbol_entries_are_grades_with_their_category() -> None
         behaviour_grade_box(""),
         behaviour_grade_box().replace("Data wystawienia", "Data"),
         behaviour_grade_box().replace("Dodał:", "Dodał"),
-        # A labelled first line means the heading is missing.
+        # Why: a labelled first line means the heading is missing.
         behaviour_grade_box(heading="Dodał: Teacher Fixture").replace(
             "&lt;br /&gt;Dodał: Teacher Fixture", ""
         ),
@@ -516,7 +510,7 @@ def test_an_unlabelled_tooltip_line_still_fails_outside_behaviour_entries() -> N
     ordinary = entry.replace("zachowanie_szczegoly", "szczegoly")
     with pytest.raises(ParseError):
         parse_grade_records(grades_html(first=ordinary, subject="Zachowanie").encode())
-    # A descriptive row has no category to keep the first line in.
+    # Why: a descriptive row has no category to keep the first line in.
     row = (
         '<tr><td class="micro center screen-only"></td><td>Zachowanie</td>'
         f"<td>{entry}</td><td></td></tr>"
@@ -558,8 +552,7 @@ def test_starting_points_outside_the_behaviour_row_fail() -> None:
 
 
 def test_point_table_beside_the_ordinary_table_adds_percentage_scores() -> None:
-    # Point-grade schools add an "Oceny punktowe" table with its own current
-    # grade columns; both tables used to make the whole read ambiguous.
+    # Why: point-grade schools add an "Oceny punktowe" table with grade columns.
     rows = point_row(second=point_box("100", "7003", "2027-02-01")) + point_row(
         point_box("100", "7004"), subject="Fixture Language", node="72"
     )
@@ -577,8 +570,7 @@ def test_point_table_beside_the_ordinary_table_adds_percentage_scores() -> None:
     assert first.counts_toward_average is None
     assert ("Licz do wyniku", "TAK") in first.metadata
     assert (same_subject.subject, same_subject.raw) == ("Fixture Language", "100")
-    # "Wyn." results are on the score scale and stay apart from the ordinary
-    # averages, even for a subject that both tables list.
+    # Why: "Wyn." results are on the score scale, not ordinary averages.
     assert [(a.subject, a.semester, a.value.raw) for a in records.averages] == [
         ("Fixture Language", 1, "4,25"),
         ("Fixture Language", 2, ""),
@@ -595,7 +587,7 @@ def test_point_table_beside_the_ordinary_table_adds_percentage_scores() -> None:
 
 
 def test_point_grade_date_with_another_days_weekday_label_fails() -> None:
-    # 2026-10-05 is a Monday; the point-grade tooltip names Tuesday.
+    # Why: 2026-10-05 is a Monday; the tooltip label names Tuesday.
     rows = point_row(point_box(day="2026-10-05 (wt.)"))
     with pytest.raises(ParseError):
         parse_grade_records(grades_html(extra=point_table(rows)).encode())
@@ -611,8 +603,7 @@ def test_point_table_alone_is_a_complete_grade_page(label: str) -> None:
 
 
 def test_observed_point_page_reads_scores_results_and_formative_mirror() -> None:
-    # 1.7.0 failed this layout: a formative entry among the point entries and
-    # an over-wide empty footer.
+    # Why: a formative entry among point entries and a wide empty footer.
     records = parse_grade_records(observed_point_page().encode())
     first, low, mirror = records.numeric
     assert [(g.raw, g.point_grade_id) for g in (first, low)] == [
@@ -637,7 +628,7 @@ def test_observed_point_page_reads_scores_results_and_formative_mirror() -> None
         ("Zachowanie", 2, None),
         ("Zachowanie", 0, None),
     ]
-    # The midterm title breaks its own label; it still names the period column.
+    # Why: the midterm title breaks its own label yet names the period column.
     box = grade_box("5", extra="")
     (period,) = [
         g
@@ -794,8 +785,7 @@ def test_malformed_metadata_fails_the_whole_collection(extra: str) -> None:
 
 
 def test_a_multi_line_comment_continues_on_unlabelled_lines() -> None:
-    # Observed live 2026-10-27: a comment line break, blank lines and a short
-    # unlabelled line, which failed the whole grade read up to 1.7.0.
+    # Why: live comments hold line breaks, blank and unlabelled short lines.
     extra = "Waga: 2<br>Komentarz: first part<br><br>\n\nsecond part\n<br>"
     (grade,) = parse_grade_records(
         grades_html(first=grade_box(extra=extra)).encode()
@@ -805,8 +795,7 @@ def test_a_multi_line_comment_continues_on_unlabelled_lines() -> None:
 
 
 def test_a_comment_line_holding_a_colon_stays_comment_text() -> None:
-    # librus-mcp#136: a long teacher comment may hold `Word: text` lines; they
-    # started a field of their own and the next plain line failed with PARSE.
+    # Why: librus-mcp#136, teacher comments may hold `Word: text` lines.
     extra = (
         "Komentarz: first part<br>Fixture aspect: what went well<br>last part"
         "<br>Fixture note: closing<br>Waga: 2"
@@ -916,7 +905,7 @@ def test_public_grade_read_and_windows_share_one_account_scoped_collection() -> 
                 assert len(unfiltered.descriptive) == 1
                 assert unfiltered.observation == last.observation
                 assert len(fixture.view_posts) == 3
-                # MCP's accepted 370-day difference also remains cache-only.
+                # Why: the MCP accepts a 370-day range, which must also stay cache-only.
                 wide = await client.grades_window(
                     date(2026, 1, 1), date(2027, 1, 6), max_age_seconds=60
                 )
@@ -952,7 +941,7 @@ def test_a_window_keeps_behaviour_points_with_an_entry_inside_it() -> None:
             (1, 50),
             (2, 80),
         ]
-        # The undated tally alone stays outside every window, like averages.
+        # Why: the undated tally stays outside every window, like averages.
         assert whole.behaviour_points == result.records.behaviour_points[:1]
         (item,) = late.behaviour_points
         assert (item.semester, item.tally) == (1, 50)
@@ -963,8 +952,7 @@ def test_a_window_keeps_behaviour_points_with_an_entry_inside_it() -> None:
 
 
 def test_a_logged_out_grade_page_is_posted_again_in_a_fresh_session() -> None:
-    # The view POST answered with a logged-out page was not applied to the
-    # account, so it is repeated once after signing in again.
+    # Why: a view POST answered logged out was not applied to the account.
     async def scenario() -> None:
         fixture = GradeRecordsFixture()
         async with serve(fixture.app()) as origin:
@@ -988,9 +976,7 @@ def _formative_mirror(lines: str, href: str = FORMATIVE_LINK.format(961)) -> str
     return f'<span class="grade-box"><a href="{href}" title="{title}">T</a></span>'
 
 
-# The layout of an owner's live page (2026-11-08, structure only): the
-# assessment text of a formative grid entry spans lines between blank ones,
-# one of them holding a colon, before the labelled fields.
+# Why: live assessment text spans blank-separated lines, one with a colon.
 MULTILINE_ASSESSMENT = (
     "<br/>Fixture line one<br/><br/>Fixture line two<br/><br/>Fixture line three"
     "<br/><br/>Fixture aspect: what went well<br/><br/>Short<br/><br/>Fixture line six"
@@ -1057,9 +1043,7 @@ def test_other_unlabelled_tooltip_lines_still_fail(first: str) -> None:
 
 
 def test_a_repeated_correction_line_keeps_both_values() -> None:
-    # The week view of an owner's live page (2026-11-08, structure only): a
-    # correction listed `Poprawa oceny` twice, both naming the same original,
-    # the first ending in a comma. The all view listed it once.
+    # Why: the week view repeats a `Poprawa oceny` line; the first ends in ",".
     extra = (
         "Licz do średniej: tak<br/>Dodał: Fixture Teacher<br/><br/>"
         "Poprawa oceny: 1 (Fixture quiz),<br/>Poprawa oceny: 1 (Fixture quiz)"

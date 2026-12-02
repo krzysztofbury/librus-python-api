@@ -224,7 +224,7 @@ def partial_grades(*items: dict[str, Any], **envelope: Any) -> dict[str, Any]:
                 semester=2,
             ),
         )
-    # The observed member (2026-11-13): integers, the total equal to the items.
+    # Why: the observed member (2026-11-13): integers, the total equal to items.
     pagination = {"limit": 800, "page": 1, "total": len(items)}
     return {"data": list(items), "pagination": pagination, **envelope}
 

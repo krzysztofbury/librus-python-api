@@ -73,7 +73,7 @@ def _failure(body: str) -> LibrusError:
 
 
 def test_frames_name_the_failure_site_after_the_service_boundary() -> None:
-    # The traceback survives the parser thread, single flight and re-raise.
+    # Why: the traceback must survive the parser thread, single flight and re-raise.
     events: list[DiagnosticEvent] = []
 
     async def scenario() -> LibrusError:
@@ -96,8 +96,7 @@ def test_frames_name_the_failure_site_after_the_service_boundary() -> None:
 
 
 def test_events_carry_the_http_status_a_read_failed_on() -> None:
-    # A 2xx other than 200 (4xx and 5xx fail in the transport) or a 200 of
-    # another media type fails as PARSE; the event says which status it was.
+    # Why: 4xx and 5xx fail in the transport; other 2xx or media types are PARSE.
     events: list[DiagnosticEvent] = []
 
     async def scenario() -> None:
@@ -137,7 +136,7 @@ def test_every_no_return_raiser_is_a_registered_helper() -> None:
         name = f"librus_python_api.{module_info.name}"
         try:
             module = importlib.import_module(name)
-        except ImportError:  # Platform-only modules such as the Windows one.
+        except ImportError:  # Why: platform-only modules such as the Windows one.
             continue
         for function_name, function in inspect.getmembers(module, inspect.isfunction):
             if function.__module__ != name:
@@ -178,8 +177,7 @@ def test_failure_report_keeps_structure_and_masks_every_value() -> None:
 
 
 def test_the_locator_names_the_failing_cell_and_the_widths_without_values() -> None:
-    # A behaviour row one column wider than the header because of a cell
-    # before the last, which stays unsupported; every value is the marker.
+    # Why: a cell before the last widens the row, which stays unsupported.
     row = (
         '<tr class="bolded line0"><td class="center micro screen-only"></td>'
         f'<td>Zachowanie</td><td colspan="4">{SECRET}a</td>'
@@ -217,7 +215,7 @@ def test_the_locator_names_the_failing_cell_and_the_widths_without_values() -> N
             id="two-fields",
         ),
         pytest.param(
-            # librus-mcp#136: three repeats of one field hid the fourth error.
+            # Why: librus-mcp#136, three repeats of one field hid the fourth error.
             lambda rows: [
                 *(row.update(Id="t 1") for row in rows[1:4]),
                 rows[4].pop("Lesson"),
@@ -245,8 +243,7 @@ def test_the_locator_names_the_failing_cell_and_the_widths_without_values() -> N
 def test_a_gateway_envelope_failure_names_its_field_and_rule_only(
     change: Callable[[list[dict[str, Any]]], object], expected: str
 ) -> None:
-    # librus-mcp#136: the attendance gateway failed validation and nothing said
-    # which field; the report shows wire field names and rule types, no value.
+    # Why: librus-mcp#136, a gateway validation failure named no field.
     payload = json.loads(gateway_rows())
     change(payload["Attendances"])
     with pytest.raises(ParseError) as caught:
@@ -264,7 +261,7 @@ class _KeyedWire(BaseModel):
 
 
 def test_a_wire_path_part_that_is_no_field_name_is_masked() -> None:
-    # A dict key comes from the body, so it never reaches the report.
+    # Why: a dict key comes from the body, so it never reaches the report.
     with pytest.raises(ValidationError) as caught:
         _KeyedWire.model_validate({"counts": {SECRET: "x"}})
     assert wire_failure(caught.value, _KeyedWire) == "counts.? int_type"
@@ -276,10 +273,7 @@ def test_a_body_that_is_no_envelope_is_named_as_the_body() -> None:
     assert failure_locator(caught.value) == "wire (body) model_type"
 
 
-# Every binding of a name `describe_failure` and `failure_locator` show as a
-# layout count. Each was checked to hold a column count, span or position,
-# never a value read from page text (formative_grades' `span` is a string and
-# is skipped). Add a new one only after the same check.
+# Why: each holds a count, span or position, never page text; review before adding.
 _REVIEWED_LAYOUT_BINDINGS = {
     "completed_lessons:_closing_row:width=arg",
     "completed_lessons:_optional_columns:position",
@@ -346,7 +340,7 @@ def test_only_observed_id_shapes_and_lowercase_classes_are_shown() -> None:
 
 def test_failure_report_is_bounded_and_never_raises() -> None:
     entries = "".join(grade_box(f"{SECRET}{n}") for n in range(400))
-    # A missing second current-grade header fails with the whole table local.
+    # Why: a missing second current-grade header keeps the whole table local.
     page = grades_html(first=entries).replace(
         '<th>Oceny bieżące</th><th title="Średnia ocen z drugiego',
         '<th>X</th><th title="Średnia ocen z drugiego',
@@ -366,7 +360,7 @@ def test_a_correction_bracket_is_shown_and_its_grades_stay_masked() -> None:
         + grade_box(f"{SECRET}5", href="/przegladaj_oceny/szczegoly/12")
         + "]</span>"
     )
-    # A missing second current-grade header fails with the whole table local.
+    # Why: a missing second current-grade header keeps the whole table local.
     page = grades_html(first=group).replace(
         '<th>Oceny bieżące</th><th title="Średnia ocen z drugiego',
         '<th>X</th><th title="Średnia ocen z drugiego',
@@ -426,8 +420,7 @@ def test_inspect_page_summarizes_a_page_that_fails_as_a_whole(
     page.write_text(profile_html(), encoding="utf-8")
     assert main(["profile", str(page)]) == 0
     assert "OK lucky_number=1" in capsys.readouterr().out
-    # No five-label table: an unknown tutor label, an unknown notice, and
-    # private values in every cell, attribute and in the head.
+    # Why: no five-label table, and private values in every cell and attribute.
     failing = (
         profile_html(school=f"{SECRET}school")
         .replace("Wychowawca", f"{SECRET}label")
