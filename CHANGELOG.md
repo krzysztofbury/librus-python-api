@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Windows: state and download folders may be on ReFS, which Windows 11 uses
+  for a Dev Drive, as well as NTFS (#229). The volume must report persistent
+  ACLs, and every existing check applies unchanged: private protected ACLs,
+  pinned ancestors, no reparse points, one link per database. ReFS has the
+  ACLs, reparse points, hard-link counts, file IDs, byte-range locks and
+  handle renames these checks rely on. A database's identity now comes from
+  `os.fstat`, whose 128-bit file ID is unique on ReFS where the 64-bit index
+  used before is not guaranteed to be. Release qualification runs the wheel's
+  tests on NTFS and the sdist's on the runners' ReFS drive.
+
 ## 1.13.2 (2026-12-01) - Release qualification on GitHub's ReFS runner drive
 
 1.13.1 was tagged but never published: its Windows qualification failed once

@@ -4,7 +4,7 @@
 
 SQLite and notification archives now use version 3, binding to application-keyed
 account identifiers. Stores require local POSIX safeguards or Windows fixed local
-NTFS with private ACLs; unsupported platforms reject before filesystem creation.
+NTFS or ReFS with private ACLs; unsupported platforms reject before filesystem creation.
 Formats 1/2 are refused without modification or
 automatic migration. The historical version-2 design below describes the extra
 store-local HMAC layer, which is retained. The former public unkeyed hash is
@@ -12,13 +12,14 @@ superseded by [the context-key contract and upgrade guide](account-context.md).
 
 ### Windows disk boundary (#25)
 
-The optional stores retain Windows disk workflows on fixed local NTFS volumes
-with persistent ACLs. `pywin32` supplies documented Win32 bindings and `tzdata`
+The optional stores retain Windows disk workflows on fixed local NTFS or ReFS
+volumes with persistent ACLs (ReFS since 1.14.0, #229). `pywin32` supplies documented Win32 bindings and `tzdata`
 supplies IANA zones for notification date windows; both are Windows-only runtime
 dependencies. Their implementations are dependencies, not copied Librus-client
 code. SQLite schema/archive format 3 and public recovery semantics are unchanged.
 
-Before creation/open, reject unsupported drive types, non-NTFS/ACL-free volumes,
+Before creation/open, reject unsupported drive types, file systems other than NTFS and ReFS,
+ACL-free volumes,
 UNC/device namespaces, DOS-reserved names, alternate data streams and ambiguous
 path components. Pin every ancestor top-down and the selected directory with
 non-inheritable no-delete-share handles; reject every reparse point, including
@@ -39,7 +40,11 @@ Database and existing sidecar handles reject reparse points, directories, non-di
 objects, multiply linked files, unsafe ACLs and configured size overflow. A
 sidecar that another process's commit deletes during the check is absent, as on
 POSIX; one that stays and cannot be opened fails as `STORAGE` after about one
-second of bounded retries (1.11.1). Retain database identity across operations. SQLite uses DELETE journal mode, FULL
+second of bounded retries (1.11.1). Retain database identity across operations: the volume serial and file ID from
+`os.fstat`, which reads the 128-bit `FILE_ID_INFO`. The 64-bit index of
+`GetFileInformationByHandle` is not guaranteed unique on ReFS. ReFS has no
+8.3 short names and may simulate one with a link, which is a reparse point and
+so rejects; give the long path. SQLite uses DELETE journal mode, FULL
 synchronous transactions and the same bounded busy/final-save budgets as POSIX;
 send claims commit before HTTP and never permit replay of CLAIMED/UNKNOWN work.
 No weaker path-based consumer storage implementation is substituted.
@@ -55,8 +60,10 @@ Windows installed artifact CI exercises real files, processes, claims, process
 death, raw checkpoints, replay/acknowledgement, ACLs and junction rejection on
 Python 3.13/3.14. POSIX-only symlink/chmod cases have separate NTFS counterparts;
 unsupported volume capability tests inject OS capability reports, not a fabricated
-database. Real power loss, storage firmware, network filesystems, FAT/ReFS and
-non-x64 Windows deployments are not qualified by those runners. The Windows release
+database. The wheel runs them on the NTFS system drive and the sdist on the runners' ReFS
+D: drive, and a test fails when the volume is not the one named. Real power
+loss, storage firmware, network filesystems and FAT are not qualified by those
+runners. The Windows release
 gate must pass in addition to Linux/macOS qualification; it cannot be inferred from
 Linux tests or type checks. Attachment commit semantics are separately documented
 in [the file contract](attachment-files.md).

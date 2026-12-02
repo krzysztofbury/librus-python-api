@@ -17,8 +17,8 @@ It is not an official Librus product.
 > [Trademarks and affiliation](#trademarks-and-affiliation).
 
 **Requirements:** Python 3.13 or newer. Disk workflows require a trusted local
-POSIX filesystem on Linux/macOS, or a fixed local NTFS volume on Windows with
-private ACLs. Windows installations include `pywin32` and `tzdata` automatically.
+POSIX filesystem on Linux/macOS, or a fixed local NTFS or ReFS volume (such as a
+Dev Drive) on Windows with private ACLs. Windows installations include `pywin32` and `tzdata` automatically.
 Network paths, reparse-point paths and unsafe storage permissions fail closed.
 See [platform requirements](contracts/persistence.md#windows-disk-boundary-25).
 
