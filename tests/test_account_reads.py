@@ -285,6 +285,8 @@ def invalid_calls(client: AccountClient) -> list[Callable[[], Awaitable[Any]]]:
         lambda: client.grades_window(date(2026, 2, 1), date(2026, 1, 1)),
         lambda: client.attendance_window(date(2026, 1, 1), date(2027, 1, 8)),
         lambda: client.attendance_detail("../2468"),
+        lambda: client.grade_detail("../1357"),
+        lambda: client.grade_detail(1357),  # type: ignore[arg-type]
         lambda: client.subject_frequency(datetime(2026, 1, 1)),
         lambda: client.timetable(date(2026, 10, 6)),  # a Tuesday
         lambda: client.timetable(datetime(2026, 10, 5)),
@@ -348,6 +350,10 @@ def selection_pairs(client: AccountClient) -> dict[str, tuple[Read, Read]]:
         "attendance_detail": (
             lambda **kw: client.attendance_detail("2468", **kw),
             lambda **kw: client.attendance_detail("2469", **kw),
+        ),
+        "grade_detail": (
+            lambda **kw: client.grade_detail("1357", **kw),
+            lambda **kw: client.grade_detail("1358", **kw),
         ),
         "timetable": (
             lambda **kw: client.timetable(MONDAY, **kw),
@@ -420,6 +426,7 @@ def selection_pairs(client: AccountClient) -> dict[str, tuple[Read, Read]]:
         "grades",
         "attendance",
         "attendance_detail",
+        "grade_detail",
         "timetable",
         "agenda",
         "agenda_detail",

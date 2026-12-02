@@ -105,11 +105,6 @@ def test_new_schema_rows_stay_empty_descriptive_subjects_on_the_page(
     assert "Fixture" not in repr(table)
 
 
-@pytest.mark.to_delete(issue=212)
-def test_a_page_without_the_new_schema_table_has_no_table() -> None:
-    assert parse_grade_page(grades_html().encode())[1] is None
-
-
 def test_the_observed_live_layout_reads_the_populated_table_only() -> None:
     # An owner's live page failed the first implementation, which counted the
     # unclosed row-less table as a second table.

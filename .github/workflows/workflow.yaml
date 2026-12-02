@@ -165,7 +165,7 @@ jobs:
         run: |
           uv python install "$PYTHON"
           uv run --locked python scripts/release_gate.py verify --directory "$RUNNER_TEMP/archives" --digest "$MANIFEST"
-          uv run --locked python scripts/qualify_release.py "$RUNNER_TEMP/archives" --python "$PYTHON" --dependencies "$DEPENDENCIES"
+          uv run --locked python scripts/qualify_release.py "$RUNNER_TEMP/archives" --python "$PYTHON" --dependencies "$DEPENDENCIES" --refs "$RUNNER_TEMP"
 
   publish:
     needs: [build, qualify, qualify-windows]

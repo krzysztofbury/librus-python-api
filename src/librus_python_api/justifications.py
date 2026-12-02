@@ -29,6 +29,7 @@ _RANGE = re.compile(rf"od {_DAY} do {_DAY}")
 # "lekcja" (one lesson) and "lekcje" were observed; "lekcji" is Polish for
 # five or more and is accepted with them.
 _ONE_DAY = re.compile(rf"{_DAY}, lekcj[aei]: ([0-9]{{1,2}}(?:, [0-9]{{1,2}})*)")
+_BARE_DAY = re.compile(_DAY)
 _SENT = re.compile(rf"{_DAY} ([0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}})")
 _STATUS = re.compile(r"(\S+)(?: \((.+)\))?")
 
@@ -103,6 +104,9 @@ def _period(text: str) -> tuple[date, date, tuple[int, ...]]:
         if start > end:
             raise _fail()
         return start, end, ()
+    if _BARE_DAY.fullmatch(text):
+        day = _day(text)
+        return day, day, ()
     match = _ONE_DAY.fullmatch(text)
     if not match:
         raise _fail()

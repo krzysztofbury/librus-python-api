@@ -6,13 +6,15 @@ import pytest
 
 from librus_python_api import AccountClient
 from scripts.live_check.profiles import RELEASE, WEEKLY
-from scripts.live_check.report import Status, render_json, render_summary
+from scripts.live_check.report import Coverage, Status, render_json, render_summary
 from scripts.live_check.runner import Profile
 from tests.completed_lessons_support import lesson_row, lessons_html
 from tests.grade_records_support import (
     FORMATIVE_LINK,
+    detail_rows,
     formative_table,
     grade_box,
+    grade_detail_html,
     grades_html,
 )
 from tests.http_support import FIXTURE_SECRET
@@ -27,6 +29,7 @@ WEEKLY_ONLY = [
     "grades_week",
     "grades_last_login",
     "grades",
+    "grade_detail",
     "grades_window",
     "final_grades",
     "school_year_archive",
@@ -109,6 +112,7 @@ def test_weekly_profile_runs_every_check_without_side_effects() -> None:
         assert slot.requests <= WEEKLY.max_requests
     # Detail and sent-content reads used items from this run's lists.
     for operation in (
+        "grade_detail",
         "attendance_detail",
         "agenda_detail",
         "homework_detail",
@@ -184,3 +188,21 @@ def test_weekly_grades_step_reports_formative_counts_only() -> None:
     assert step.status is Status.OK
     assert dict(step.facts)["formative"] == 2
     assert dict(step.facts)["formative_in_grid"] == 1
+
+
+def test_weekly_grade_detail_fails_when_the_full_comment_is_another_text() -> None:
+    fixture = WeeklyFixture()
+    rows = detail_rows((("Ocena", "5"), ("Komentarz", "Fixture other words")))
+    fixture.bodies["grade_detail"] = (grade_detail_html(rows).encode(), "text/html")
+    report = run_fixture(WEEKLY, fixture, ("student",))
+    step = next(s for s in report.slots[0].steps if s.step == "grade_detail")
+    assert (step.status, step.kind) == (Status.FAILED, "detail_comment_mismatch")
+
+
+def test_weekly_grade_detail_is_empty_without_a_grade_link() -> None:
+    fixture = WeeklyFixture()
+    fixture.bodies["grades"] = (grades_html().encode(), "text/html")
+    report = run_fixture(WEEKLY, fixture, ("student",))
+    step = next(s for s in report.slots[0].steps if s.step == "grade_detail")
+    assert (step.status, step.coverage) == (Status.OK, Coverage.EMPTY)
+    assert fixture.count("grade_detail") == 0

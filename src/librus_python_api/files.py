@@ -154,7 +154,7 @@ async def publish_attachment(
         raise LibrusError(ErrorKind.INVALID_INPUT)
     validate_max_bytes(max_bytes)
     # POSIX requires no-follow directory-relative opens; Windows uses pinned
-    # private NTFS handles instead, without emulating these flags by path checks.
+    # private handles instead, without emulating these flags by path checks.
     if sys.platform != "win32" and (
         not hasattr(os, "O_DIRECTORY") or not hasattr(os, "O_NOFOLLOW")
     ):
