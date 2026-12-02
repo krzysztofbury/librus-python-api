@@ -1,4 +1,4 @@
-"""Private local-NTFS guards using documented Win32 APIs, loaded on Windows only."""
+"""Private local NTFS/ReFS guards using documented Win32 APIs, on Windows only."""
 
 import ntpath
 import os
@@ -26,6 +26,7 @@ _SIDECAR_ATTEMPTS = 40
 _SIDECAR_RETRY_SECONDS = 0.025
 _MAX_PATH_COMPONENTS = 128
 _MAX_ACES = 16
+_ACL_FILESYSTEMS = {"NTFS", "REFS"}
 
 
 def _call[T](operation: Callable[[], T]) -> T:
@@ -150,7 +151,10 @@ def _path_boundary(path: Path) -> None:
     if win32file.GetDriveType(root) != win32con.DRIVE_FIXED:
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
     volume = win32api.GetVolumeInformation(root)
-    if volume[4].upper() != "NTFS" or not volume[3] & win32con.FILE_PERSISTENT_ACLS:
+    if (
+        volume[4].upper() not in _ACL_FILESYSTEMS
+        or not volume[3] & win32con.FILE_PERSISTENT_ACLS
+    ):
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
 
 
@@ -304,12 +308,10 @@ class WindowsDirectory:
     ) -> tuple[int, int]:
         descriptor = self.open_file(name, create=create)
         try:
-            information = _call(
-                lambda: win32file.GetFileInformationByHandle(_handle(descriptor))
-            )
-            if ((information[5] << 32) | information[6]) > maximum:
+            status = os.fstat(descriptor)
+            if status.st_size > maximum:
                 raise LibrusError(ErrorKind.STORAGE)
-            return information[4], (information[8] << 32) | information[9]
+            return status.st_dev, status.st_ino
         finally:
             os.close(descriptor)
 
@@ -394,7 +396,7 @@ def publish_file(
                 winerror.ERROR_FILE_EXISTS,
             ):
                 continue
-            # NTFS can report ACCESS_DENIED for an existing directory or link.
+            # Windows can report ACCESS_DENIED for an existing directory or link.
             # This check only decides whether to try another name after a failed
             # no-replace commit; it never authorizes replacement.
             if error.winerror == winerror.ERROR_ACCESS_DENIED and os.path.lexists(

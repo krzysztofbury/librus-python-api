@@ -91,6 +91,16 @@ def test_one_day_lesson_lists(period: str, lessons: tuple[int, ...]) -> None:
     assert item.lessons == lessons and item.start == item.end
 
 
+def test_a_bare_date_is_one_day_without_lessons() -> None:
+    # Why: both parent logins showed this shape on 2026-12-01 and failed with PARSE.
+    (item,) = parse(justifications_html(entry(period="2026-10-07")))[2]
+    assert (item.start, item.end, item.lessons) == (
+        date(2026, 10, 7),
+        date(2026, 10, 7),
+        (),
+    )
+
+
 def test_explicit_empty_row_and_no_rows_are_empty_results() -> None:
     assert parse(justifications_html(EMPTY_ROW))[2] == ()
     assert parse(justifications_html(""))[2] == ()
@@ -109,7 +119,7 @@ def test_filled_attachment_cell_is_only_flagged() -> None:
         justifications_html(headers=(*HEADERS[:-1], "Stan")),
         justifications_html(headers=HEADERS[:-1]),
         justifications_html(entry().replace("<td></td>", "", 1)),
-        justifications_html(entry(period="2026-10-07")),
+        justifications_html(entry(period="2026-10-07, lekcje:")),
         justifications_html(entry(period="od 2026-10-03 do 2026-10-01")),
         justifications_html(entry(period="od 2026-02-30 do 2026-03-01")),
         justifications_html(entry(period="2026-10-07, lekcje: 2, 2")),

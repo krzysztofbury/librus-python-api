@@ -19,7 +19,13 @@ from tests.announcements_support import announcement_table, page
 from tests.attendance_support import DETAIL, attendance_html, gateway_rows
 from tests.class_free_days_support import free_days_body
 from tests.completed_lessons_support import lessons_html
-from tests.grade_records_support import grades_html
+from tests.grade_records_support import (
+    GRADE_LINK,
+    SHORTENED_COMMENT,
+    grade_box,
+    grade_detail_html,
+    grades_html,
+)
 from tests.grade_support import summary_html
 from tests.http_support import SchoolFixture, profile_html
 from tests.justifications_support import justifications_html
@@ -36,7 +42,16 @@ VALID: dict[str, tuple[bytes, str]] = {
     "justifications": (justifications_html().encode(), HTML),
     "student_information": (profile_html().encode(), HTML),
     "final_grades": (summary_html().encode(), HTML),
-    "grades": (grades_html().encode(), HTML),
+    "grades": (
+        grades_html(
+            grade_box(
+                href=GRADE_LINK.format("1357"),
+                extra=f"Waga: 2<br/>Komentarz: {SHORTENED_COMMENT}",
+            )
+        ).encode(),
+        HTML,
+    ),
+    "grade_detail": (grade_detail_html().encode(), HTML),
     "attendance": (attendance_html().encode(), HTML),
     "attendance_detail": (DETAIL.encode(), HTML),
     "gateway_attendance": (gateway_rows(), JSON),
@@ -85,6 +100,7 @@ def read(client: AccountClient, alias: str, operation: str) -> Read:
     """The public call for an operation, with a valid selection."""
     selections: dict[str, Read] = {
         "attendance_detail": lambda **kw: client.attendance_detail("2468", **kw),
+        "grade_detail": lambda **kw: client.grade_detail("1357", **kw),
         "timetable": lambda **kw: client.timetable(MONDAY, **kw),
         "agenda": lambda **kw: client.agenda(2026, 10, **kw),
         "agenda_detail": lambda **kw: client.agenda_detail(
