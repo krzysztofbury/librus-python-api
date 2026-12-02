@@ -32,6 +32,12 @@ def qualify(
     directory: Path, python: str, dependencies: str, refs: Path | None = None
 ) -> None:
     repo = Path(__file__).resolve().parents[1]
+    refs_filesystem = None if refs is None else filesystem(refs)
+    if refs_filesystem not in (None, "REFS"):
+        # Why: GitHub's ReFS D: drive is still rolling out (runner-images#15315).
+        print(
+            f"::warning::{refs} is on {refs_filesystem}; sdist tests run there anyway"
+        )
     wheels, sdists = list(directory.glob("*.whl")), list(directory.glob("*.tar.gz"))
     if len(wheels) != 1 or len(sdists) != 1:
         raise ValueError("Qualification requires one wheel and one sdist")
@@ -117,14 +123,12 @@ def qualify(
             )
             with contextlib.ExitStack() as stack:
                 tests = dict(environment)
-                if refs is not None and artifact.suffix != ".whl":
+                if refs_filesystem is not None and artifact.suffix != ".whl":
                     scratch = stack.enter_context(
                         tempfile.TemporaryDirectory(prefix="release-qualify-", dir=refs)
                     )
-                    if filesystem(Path(scratch)) != "REFS":
-                        raise SystemExit(f"{refs} is not on a ReFS volume")
                     tests.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
-                    tests["LIBRUS_TEST_FILESYSTEM"] = "REFS"
+                    tests["LIBRUS_TEST_FILESYSTEM"] = refs_filesystem
                 elif os.name == "nt":
                     tests["LIBRUS_TEST_FILESYSTEM"] = "NTFS"
                 run(

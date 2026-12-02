@@ -146,7 +146,8 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
   outside the 7-day supply-chain window (`exclude-newer` in `pyproject.toml`).
 - Both archives also run the full offline suite and installed smoke on Windows
   x64 and ARM64 (disk/persistence acceptance included: the wheel on NTFS, the sdist on the
-  runners' ReFS drive), Python 3.13/3.14,
+  runners' ReFS drive; a runner whose D: drive is still NTFS prints a warning
+  and runs the sdist there), Python 3.13/3.14,
   with locked/latest dependencies. lxml's Windows wheels bundle an older libxml2
   than its Linux and macOS ones (#121), so every page parser runs on it. Every
   Windows job verifies the same manifest; publishing requires all of them.

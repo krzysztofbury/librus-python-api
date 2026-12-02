@@ -15,6 +15,7 @@ from aiohttp import web
 
 from librus_python_api import (
     AccountClient,
+    AccountContext,
     AccountCredentials,
     ConnectionSettings,
     LibrusService,
@@ -682,6 +683,29 @@ def test_invalid_existing_storage_is_not_reset(tmp_path: Path, damage: str) -> N
             async with PersistenceStore(directory):
                 pass
         assert database.read_bytes() == before
+
+    asyncio.run(scenario())
+
+
+def test_database_replaced_between_operations_is_refused(tmp_path: Path) -> None:
+    """A byte-identical private copy in the database's place is another file."""
+    context = AccountContext("fixture", hashlib.sha256(b"fixture").hexdigest())
+
+    async def scenario() -> None:
+        directory = tmp_path / "state"
+        async with PersistenceStore(directory) as store:
+            assert await store.send_history(context=context) == ()
+            database = directory / "state.sqlite3"
+            copy = directory / "copy.sqlite3"
+            copy.write_bytes(database.read_bytes())
+            if os.name == "posix":
+                copy.chmod(0o600)
+            os.replace(copy, database)
+            before = database.read_bytes()
+            with pytest.raises(LibrusError) as error:
+                await store.send_history(context=context)
+            assert error.value.kind is ErrorKind.STORAGE
+            assert database.read_bytes() == before
 
     asyncio.run(scenario())
 
