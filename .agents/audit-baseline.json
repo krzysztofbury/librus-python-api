@@ -135,7 +135,5 @@
     "tests/test_transport.py": 7,
     "tests/test_windows_disk.py": 5
   },
-  "to_delete": {
-    "tests/test_live_check_weekly.py": 1
-  }
+  "to_delete": {}
 }

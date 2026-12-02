@@ -5,9 +5,10 @@ from datetime import date
 import pytest
 
 from librus_python_api import AccountClient
-from scripts.live_check.profiles import RELEASE, WEEKLY, month_bounds
+from scripts.live_check.profiles import RELEASE, WEEKLY
 from scripts.live_check.report import Coverage, Status, render_json, render_summary
 from scripts.live_check.runner import Profile
+from tests.completed_lessons_support import lesson_row, lessons_html
 from tests.grade_records_support import (
     FORMATIVE_LINK,
     detail_rows,
@@ -56,18 +57,39 @@ WEEKLY_ONLY = [
 
 
 @pytest.mark.parametrize(
-    "day,bounds",
+    "today,homework,lessons",
     [
-        (date(2026, 10, 7), (date(2026, 10, 1), date(2026, 10, 31))),
-        (date(2026, 12, 15), (date(2026, 12, 1), date(2026, 12, 31))),
-        (date(2028, 2, 29), (date(2028, 2, 1), date(2028, 2, 29))),
+        (
+            date(2026, 12, 15),
+            ("2026-12-01", "2026-12-31"),
+            ("2026-12-01", "2026-12-15"),
+        ),
+        (
+            date(2028, 2, 29),
+            ("2028-02-01", "2028-02-29"),
+            ("2028-02-01", "2028-02-29"),
+        ),
+        (
+            date(2027, 4, 1),
+            ("2027-04-01", "2027-04-30"),
+            ("2027-04-01", "2027-04-01"),
+        ),
     ],
 )
-@pytest.mark.to_delete(issue=211)
-def test_month_bounds_cover_the_whole_calendar_month(
-    day: date, bounds: tuple[date, date]
+def test_weekly_reads_the_calendar_month_of_the_run_day(
+    today: date, homework: tuple[str, str], lessons: tuple[str, str]
 ) -> None:
-    assert month_bounds(day) == bounds
+    fixture = WeeklyFixture()
+    row = lesson_row().replace("2026-10-02", lessons[0])
+    fixture.bodies["completed_lessons"] = (lessons_html(rows=row).encode(), "text/html")
+    report = run_fixture(WEEKLY, fixture, ("student",), today=today)
+    steps = {s.step: s.status for s in report.slots[0].steps}
+    assert steps["homework"] is Status.OK
+    assert steps["completed_lessons"] is Status.OK
+    homework_form = fixture.wire["homework"][0]
+    lessons_form = fixture.wire["completed_lessons"][0]
+    assert (homework_form["dataOd"], homework_form["dataDo"]) == homework
+    assert (lessons_form["data1"], lessons_form["data2"]) == lessons
 
 
 def test_weekly_extends_release_and_ends_with_session_alive() -> None:
