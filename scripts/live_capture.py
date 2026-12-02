@@ -19,6 +19,7 @@ import secrets
 import sys
 import traceback
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
@@ -30,8 +31,10 @@ from librus_python_api import (
     OperationLimits,
     RequestBudget,
 )
+from librus_python_api.config import ConnectionSettings, TransportLimits
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from librus_python_api.models import LoginSubmission, RequestForm, TransportResponse
+from librus_python_api.scheduler import RequestScheduler
 from librus_python_api.transport import AiohttpTransport
 
 REPOSITORY = Path(__file__).resolve().parent.parent
@@ -129,12 +132,38 @@ class ReadOnlyCaptureTransport(AiohttpTransport):
         raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
 
 
+@dataclass
+class CaptureRun:
+    """One capture run's output directory, captured-file index and login count."""
+
+    out: Path
+    index: list[dict[str, Any]] = field(default_factory=list)
+    logins: int = 0
+
+    def transport(
+        self,
+        account: str,
+        scheduler: RequestScheduler,
+        connection: ConnectionSettings,
+        limits: TransportLimits,
+    ) -> "CapturingTransport":
+        return CapturingTransport(account, scheduler, connection, limits, run=self)
+
+
 class CapturingTransport(ReadOnlyCaptureTransport):
     """Allowlist each endpoint and keep a copy of every non-login response."""
 
-    out: Path
-    index: list[dict[str, Any]]
-    logins = 0
+    def __init__(
+        self,
+        account: str,
+        scheduler: RequestScheduler,
+        connection: ConnectionSettings,
+        limits: TransportLimits,
+        *,
+        run: CaptureRun,
+    ) -> None:
+        super().__init__(account, scheduler, connection, limits)
+        self._run = run
 
     async def request(
         self,
@@ -145,11 +174,12 @@ class CapturingTransport(ReadOnlyCaptureTransport):
         reference_id: str | None = None,
         query: Mapping[str, str] | None = None,
     ) -> TransportResponse:
+        run = self._run
         if query is not None:
             raise LibrusError(ErrorKind.INVALID_INPUT)
         if endpoint_id == "login_submit":
-            CapturingTransport.logins += 1
-            if CapturingTransport.logins > 1:
+            run.logins += 1
+            if run.logins > 1:
                 raise SystemExit("Refusing a second credential submission")
         elif not endpoint_id.startswith("login_") and endpoint_id not in ALLOWED:
             # An ordinary error: the run records the failed step and continues.
@@ -158,11 +188,11 @@ class CapturingTransport(ReadOnlyCaptureTransport):
             endpoint_id, budget, form=form, reference_id=reference_id
         )
         if not endpoint_id.startswith("login_"):
-            name = f"{len(self.index):02d}-{endpoint_id}.html"
-            path = self.out / name
+            name = f"{len(run.index):02d}-{endpoint_id}.html"
+            path = run.out / name
             path.write_bytes(response.body)
             path.chmod(0o600)
-            self.index.append(
+            run.index.append(
                 {
                     "file": name,
                     "endpoint": endpoint_id,
@@ -178,7 +208,7 @@ class CapturingTransport(ReadOnlyCaptureTransport):
 async def capture(
     credentials: AccountCredentials, out: Path, max_requests: int
 ) -> None:
-    CapturingTransport.out, CapturingTransport.index = out, []
+    run = CaptureRun(out)
     outcomes: list[dict[str, Any]] = []
     budget = RequestBudget(max_requests=max_requests, timeout_seconds=240)
 
@@ -200,7 +230,7 @@ async def capture(
     async with LibrusService(
         {"capture": credentials},
         context_key=secrets.token_bytes(32),
-        transport_factory=CapturingTransport,
+        transport_factory=run.transport,
         operation_limits=OperationLimits(max_requests=max_requests),
     ) as service:
         client = service.account("capture")
@@ -306,10 +336,10 @@ async def capture(
             lambda: client._transport.request("behaviour_notes_probe", budget),
         )
     report = {
-        "captured": CapturingTransport.index,
+        "captured": run.index,
         "outcomes": outcomes,
         "requests": budget.requests_dispatched,
-        "logins": CapturingTransport.logins,
+        "logins": run.logins,
     }
     index = out / "index.json"
     index.write_text(json.dumps(report, indent=1))

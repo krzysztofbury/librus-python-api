@@ -16,7 +16,7 @@ from librus_python_api import (
     SendStatus,
 )
 from librus_python_api.exceptions import UnsupportedCapabilityError
-from librus_python_api.transport import AiohttpTransport
+from librus_python_api.transport import TransportFactory
 from scripts.capture_attachment_streams import StreamCaptureTransport
 from scripts.capture_communication_coverage import CoverageTransport
 from scripts.capture_message_content import ContentCaptureTransport
@@ -24,6 +24,7 @@ from scripts.capture_messages import MessageCaptureTransport
 from scripts.capture_notification_counts import CountCaptureTransport
 from scripts.live_capture import (
     REPOSITORY,
+    CaptureRun,
     CapturingTransport,
     ReadOnlyCaptureTransport,
     private_directory,
@@ -88,7 +89,7 @@ def test_every_capture_transport_keeps_write_and_read_once_refusals(
 
 
 def capture_service(
-    origin: str, transport: type[AiohttpTransport] = ReadOnlyCaptureTransport
+    origin: str, transport: TransportFactory = ReadOnlyCaptureTransport
 ) -> LibrusService:
     return LibrusService(
         context_key=bytes(range(32)),
@@ -102,17 +103,15 @@ def capture_service(
 
 
 def test_capture_follows_subject_frequency_and_survives_a_refused_read(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(CapturingTransport, "out", tmp_path, raising=False)
-    monkeypatch.setattr(CapturingTransport, "index", [], raising=False)
-    monkeypatch.setattr(CapturingTransport, "logins", 0)
+    run = CaptureRun(tmp_path)
 
     async def scenario() -> None:
         fixture = FrequencyFixture()
         async with serve(fixture.app()) as origin:
             fixture.origin = origin
-            async with capture_service(origin, CapturingTransport) as service:
+            async with capture_service(origin, run.transport) as service:
                 client = service.account("student")
                 # Populated gateway attendance fans out to the metadata collections.
                 frequency = await client.subject_frequency()
@@ -126,15 +125,47 @@ def test_capture_follows_subject_frequency_and_survives_a_refused_read(
         assert not any(path.startswith("/wiadomosci") for path, _ in fixture.calls)
 
     asyncio.run(scenario())
-    endpoints = [entry["endpoint"] for entry in CapturingTransport.index]
+    endpoints = [entry["endpoint"] for entry in run.index]
     assert endpoints == [
         "identity",
         "gateway_attendance",
         "attendance_lessons",
         "attendance_subjects",
     ]
-    for entry in CapturingTransport.index:
+    for entry in run.index:
         assert (tmp_path / entry["file"]).stat().st_mode & 0o777 == 0o600
+
+
+async def capture_identity(run: CaptureRun) -> None:
+    fixture = FrequencyFixture()
+    async with serve(fixture.app()) as origin:
+        fixture.origin = origin
+        async with capture_service(origin, run.transport) as service:
+            await service.account("student").identity()
+
+
+def test_two_runs_in_one_process_keep_their_own_files_index_and_login(
+    tmp_path: Path,
+) -> None:
+    first, second = CaptureRun(tmp_path / "first"), CaptureRun(tmp_path / "second")
+    for run in (first, second):
+        run.out.mkdir()
+        asyncio.run(capture_identity(run))
+    for run in (first, second):
+        assert run.logins == 1
+        assert [entry["file"] for entry in run.index] == ["00-identity.html"]
+        assert sorted(path.name for path in run.out.iterdir()) == ["00-identity.html"]
+
+
+def test_a_second_credential_submission_in_one_run_is_refused(
+    tmp_path: Path,
+) -> None:
+    run = CaptureRun(tmp_path)
+    asyncio.run(capture_identity(run))
+    with pytest.raises(SystemExit, match="second credential submission"):
+        asyncio.run(capture_identity(run))
+    assert run.logins == 2
+    assert [entry["file"] for entry in run.index] == ["00-identity.html"]
 
 
 def test_capture_transport_refuses_sends_before_dispatch() -> None:
