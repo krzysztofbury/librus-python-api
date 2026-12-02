@@ -3,6 +3,16 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## ReFS state and download folders, 1.14.0 (2026-12-02)
+
+On #230, the sdist's full Windows suite ran in `RUNNER_TEMP` on the runners'
+ReFS D: drive, on x64 and ARM64 cells, and passed; one x64 cell still had an
+NTFS D: drive, printed the warning and passed there. A new persistence test
+puts a byte-identical copy in the database's place between two operations and
+expects `STORAGE`; it fails with an identity of `(st_dev, st_size)`. The
+qualify run of the 1.14.0 tag records which Windows cells ran on ReFS below
+before the GitHub Release.
+
 ## Windows qualification on ReFS runners, 1.13.2 (2026-12-01)
 
 The 1.13.1 qualify run (46725402779) failed on Windows: 183 failures and 12

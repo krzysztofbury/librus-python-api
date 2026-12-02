@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.14.0 (2026-12-02) - ReFS state and download folders on Windows
+
+A minor release: Windows accepts one more file system; the public API and
+records are unchanged.
 
 - Windows: state and download folders may be on ReFS, which Windows 11 uses
   for a Dev Drive, as well as NTFS (#229). The volume must report persistent
