@@ -1,4 +1,4 @@
-"""Mandatory real NTFS, ACL and reparse-point boundaries on Windows runners."""
+"""Mandatory real NTFS/ReFS, ACL and reparse-point boundaries on Windows runners."""
 
 import asyncio
 import os
@@ -17,8 +17,19 @@ from tests.attachments_support import reference, rig
 from tests.test_notification_persistence import offline_service
 
 pytestmark = pytest.mark.skipif(
-    sys.platform != "win32", reason="Requires real Windows NTFS"
+    sys.platform != "win32", reason="Requires real Windows NTFS or ReFS"
 )
+
+
+def test_temporary_folders_are_on_the_file_system_qualification_names(
+    tmp_path: Path,
+) -> None:
+    import win32api
+
+    expected = os.environ.get("LIBRUS_TEST_FILESYSTEM")
+    if expected is None:
+        pytest.skip("LIBRUS_TEST_FILESYSTEM names the volume only in qualification")
+    assert win32api.GetVolumeInformation(tmp_path.anchor)[4].upper() == expected
 
 
 def junction(link: Path, target: Path) -> None:

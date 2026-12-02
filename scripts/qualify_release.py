@@ -1,6 +1,7 @@
 """Test the sealed archives in disposable environments, without rebuilding them."""
 
 import argparse
+import contextlib
 import os
 import subprocess
 import tempfile
@@ -12,17 +13,31 @@ def run(*args: str, cwd: Path, env: dict[str, str]) -> None:
 
 
 def scratch_parent() -> str | None:
-    """The system drive on Windows, so the tests' state folders sit on NTFS.
+    """The system drive on Windows, which is NTFS.
 
-    The library stores state only on fixed NTFS volumes. GitHub formats the
-    runners' D: drive, which holds RUNNER_TEMP and TEMP, with ReFS from
-    2026-11-30 (actions/runner-images#15315).
+    GitHub formats the runners' D: drive, which holds RUNNER_TEMP and TEMP,
+    with ReFS from 2026-11-30 (actions/runner-images#15315); `--refs` tests
+    the sdist there instead.
     """
     return os.environ.get("SystemDrive", "C:") + "\\" if os.name == "nt" else None
 
 
-def qualify(directory: Path, python: str, dependencies: str) -> None:
+def filesystem(path: Path) -> str:
+    import win32api
+
+    return str(win32api.GetVolumeInformation(path.anchor)[4]).upper()
+
+
+def qualify(
+    directory: Path, python: str, dependencies: str, refs: Path | None = None
+) -> None:
     repo = Path(__file__).resolve().parents[1]
+    refs_filesystem = None if refs is None else filesystem(refs)
+    if refs_filesystem not in (None, "REFS"):
+        # Why: GitHub's ReFS D: drive is still rolling out (runner-images#15315).
+        print(
+            f"::warning::{refs} is on {refs_filesystem}; sdist tests run there anyway"
+        )
     wheels, sdists = list(directory.glob("*.whl")), list(directory.glob("*.tar.gz"))
     if len(wheels) != 1 or len(sdists) != 1:
         raise ValueError("Qualification requires one wheel and one sdist")
@@ -106,15 +121,25 @@ def qualify(directory: Path, python: str, dependencies: str) -> None:
                 cwd=root,
                 env=environment,
             )
-            run(
-                executable,
-                "-m",
-                "pytest",
-                str(repo / "tests"),
-                "-q",
-                cwd=root,
-                env=environment,
-            )
+            with contextlib.ExitStack() as stack:
+                tests = dict(environment)
+                if refs_filesystem is not None and artifact.suffix != ".whl":
+                    scratch = stack.enter_context(
+                        tempfile.TemporaryDirectory(prefix="release-qualify-", dir=refs)
+                    )
+                    tests.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
+                    tests["LIBRUS_TEST_FILESYSTEM"] = refs_filesystem
+                elif os.name == "nt":
+                    tests["LIBRUS_TEST_FILESYSTEM"] = "NTFS"
+                run(
+                    executable,
+                    "-m",
+                    "pytest",
+                    str(repo / "tests"),
+                    "-q",
+                    cwd=root,
+                    env=tests,
+                )
 
 
 if __name__ == "__main__":
@@ -124,5 +149,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dependencies", choices=("locked", "latest"), default="locked"
     )
+    parser.add_argument(
+        "--refs",
+        type=Path,
+        help="Windows: run the sdist tests with temporary folders in this ReFS folder",
+    )
     args = parser.parse_args()
-    qualify(args.directory.resolve(), args.python, args.dependencies)
+    qualify(args.directory.resolve(), args.python, args.dependencies, args.refs)

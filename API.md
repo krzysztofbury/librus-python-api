@@ -58,7 +58,7 @@ bounded naming and cancellation/commit semantics.
 `await prepare_attachment_directory(directory: Path)` explicitly creates or
 validates an absolute caller-selected private directory whose parent exists.
 It creates mode 0700 on POSIX or a protected inheritable private ACL on local
-Windows NTFS. Unsafe existing directories reject, never have their permissions
+Windows NTFS or ReFS. Unsafe existing directories reject, never have their permissions
 silently changed. It performs no HTTP and joins disk work on cancellation, which
 may leave a complete empty directory. `publish_attachment` still requires an
 existing directory; it never creates a destination implicitly.
@@ -849,8 +849,8 @@ context identifiers are store-local HMAC-SHA256 pseudonyms, not the public
 returns that pseudonym only on an open store. Core clients remain storage-independent.
 Version-1/2 stores reject without modification; no automatic migration/reset.
 Opening either store requires local POSIX filesystem safeguards or fixed local
-Windows NTFS with private protected inheritable ACLs. Network/UNC/device paths,
-non-NTFS volumes and reparse-point paths are unsupported or rejected before unsafe
+Windows NTFS or ReFS with private protected inheritable ACLs. Network/UNC/device
+paths, other file systems and reparse-point paths are unsupported or rejected before unsafe
 work. See [the Windows boundary](contracts/persistence.md#windows-disk-boundary-25).
 
 `await store.prune_send_history(context=client.context, identifiers=(...),
@@ -969,7 +969,7 @@ async with NotificationStore(Path("/absolute/private/notification-state")) as st
 - `NotificationStore(directory: Path, *, limits=None)` opens the private separate
   `notifications.sqlite3` via `async with` or explicit `open()`/`aclose()`.
   Existing send databases remain unchanged. Select a trusted local filesystem
-  with SQLite/fsync and POSIX flock or Windows NTFS/Win32 lock support; unsupported
+  with SQLite/fsync and POSIX flock or Windows NTFS/ReFS Win32 lock support; unsupported
   platforms fail explicitly on
   context operations. One store belongs to one event loop. Shutdown/cancellation
   joins owned work. Same-context competition fails with LIMIT, without HTTP.
