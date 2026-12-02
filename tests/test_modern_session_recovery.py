@@ -180,7 +180,7 @@ class LoggedOutLaunchFixture(ModernFixture):
     """The launch answers 200 with a page instead of redirecting."""
 
     launch_page: str | None = None
-    # How many launches answer with `launch_page` before redirecting again.
+    # Why: that many launches answer with `launch_page` before redirecting again.
     launch_pages = 1
 
     async def launch(self, request: web.Request) -> web.Response:
@@ -192,9 +192,7 @@ class LoggedOutLaunchFixture(ModernFixture):
 
 
 def test_a_logged_out_launch_page_signs_in_again_once() -> None:
-    # librus-mcp#136, live 2026-11-23: after a GET of /eusprawiedliwienia ended
-    # the session, the launch answered 200 with the logged-out page and every
-    # modern read failed as UNSUPPORTED_CAPABILITY.
+    # Why: librus-mcp#136, a launch once answered 200 with the logged-out page.
     async def scenario() -> None:
         fixture = LoggedOutLaunchFixture()
         async with fixture.running() as service:
@@ -247,7 +245,7 @@ def test_a_send_never_signs_in_again_after_a_logged_out_launch(
 
 
 def test_a_launch_that_stays_logged_out_signs_in_once_more_then_cools_down() -> None:
-    # No loop: one more sign-in, then PARSE, then the cooldown answers.
+    # Why: no loop: one more sign-in, then PARSE, then the cooldown answers.
     async def scenario() -> None:
         fixture = LoggedOutLaunchFixture()
         fixture.launch_page, fixture.launch_pages = LOGGED_OUT_PAGE, 10

@@ -129,7 +129,7 @@ def _run(
 def main(
     argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = None
 ) -> int:
-    # Library, asyncio and warning output could carry upstream text.
+    # Why: library, asyncio and warning output could carry upstream text.
     logging.disable(logging.CRITICAL)
     warnings.simplefilter("ignore")
     sys.unraisablehook = lambda _: None

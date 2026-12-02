@@ -18,7 +18,7 @@ from tests.http_support import FIXTURE_SECRET, serve
 from tests.messages_support import message_row, messages_html
 from tests.reads_support import ReadsFixture
 
-# The capture tools refuse Windows: their privacy is POSIX owner-only modes.
+# Why: capture privacy relies on POSIX owner-only modes, which Windows lacks.
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="capture tools run on Linux or macOS only"
 )

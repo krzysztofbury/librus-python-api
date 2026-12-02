@@ -18,8 +18,7 @@ class HomeworkAccumulator:
                 previous = self._references.get(item.reference)
                 if previous is not None:
                     if previous != item:
-                        # The selection is not a server-side snapshot. Never
-                        # silently prefer a stale or changed duplicate.
+                        # Why: never silently prefer a stale or changed duplicate.
                         raise LibrusError(ErrorKind.PARSE)
                     continue
                 self._references[item.reference] = item

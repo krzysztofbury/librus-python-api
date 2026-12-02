@@ -20,7 +20,7 @@ UNSAFE = sorted(
 
 
 def test_unsafe_routes_exist_in_the_contract() -> None:
-    # Guards against a vacuous parametrization below.
+    # Why: guards against a vacuous parametrization below.
     assert {
         "modern_content_received",
         "message_content_received",
@@ -86,14 +86,12 @@ def test_each_profile_transport_keeps_its_own_violations() -> None:
     assert first.violations and not second.violations
 
 
-# Reviewed unguarded network methods: `follow` and `authenticate_modern` only
-# reach authentication routes; `aclose` closes sessions.
+# Why: these only reach authentication routes or close sessions.
 REVIEWED = {"follow", "authenticate_modern", "aclose"}
 
 
 def test_every_transport_network_method_is_guarded_or_reviewed() -> None:
-    # A method added to the library later must be refused or reviewed here,
-    # because weekly runs exercise the current main build.
+    # Why: weekly runs use the current main build, so new methods must be listed.
     network = {
         name
         for name, member in inspect.getmembers(AiohttpTransport)

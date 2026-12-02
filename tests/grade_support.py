@@ -16,8 +16,7 @@ def summary_html(
     include_midterm: bool = True,
     include_predicted: bool = True,
 ) -> str:
-    # Deliberately different column order, element types, values, and structure
-    # from research material. Unused spanning headers exercise semantic alignment.
+    # Why: order and structure differ from research material on purpose.
     headers = [
         '<th title="Ocena roczna&lt;br /&gt;fixture year">Annual</th>',
         '<th colspan="2">Unrelated display columns</th>',

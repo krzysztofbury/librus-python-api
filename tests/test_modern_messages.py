@@ -533,9 +533,7 @@ def test_modern_interruptions_join_and_preserve_attempt_boundary(
                     )
                 )
             )
-            # The deadline runs from budget construction. On a slow runner it
-            # expired before the held stage, and waiting for that stage hung
-            # the job (#98); fail at once instead.
+            # Why: #98, on a slow runner the deadline expired before the held stage.
             held = asyncio.create_task(fixture.started.wait())
             try:
                 await asyncio.wait({held, task}, return_when=asyncio.FIRST_COMPLETED)

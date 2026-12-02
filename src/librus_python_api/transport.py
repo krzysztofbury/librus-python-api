@@ -163,7 +163,7 @@ def _check_form(endpoint: Endpoint, form: RequestForm) -> None:
             and 1 <= len(form.password.get_secret_value()) <= 1024
         )
     elif endpoint.operation_id == "descriptive_partial_grades":
-        # Its only body is the fixed JSON object; callers supply none.
+        # Why: its only body is the fixed JSON object; callers supply none.
         valid = form is None
     elif endpoint.method == "POST":
         allowed = FORM_FIELDS.get(endpoint.operation_id, frozenset())
@@ -252,8 +252,7 @@ class AiohttpTransport:
             timeout=timeout,
             headers={"Accept-Encoding": "identity", "User-Agent": USER_AGENT},
         )
-        # aiohttp otherwise silently replays GET on a stale keepalive
-        # connection. Some GETs mark read; every attempt must be budgeted.
+        # Why: aiohttp replays GETs silently; some mark read, so each must be budgeted.
         session._retry_connection = False
         return session
 
@@ -299,7 +298,7 @@ class AiohttpTransport:
             raise LibrusError(ErrorKind.INVALID_INPUT)
         url = self._url(endpoint)
         if "{id}" in endpoint.path:
-            # Only the gateway account routes take opaque string identifiers.
+            # Why: only the gateway account routes take opaque string identifiers.
             pattern = (
                 DESCRIPTIVE_IDENTIFIER
                 if endpoint_id in DESCRIPTIVE_IDENTIFIER_OPERATIONS
@@ -337,10 +336,7 @@ class AiohttpTransport:
                 None,
             )
             if response.status == 200 and is_logged_out_page(response.body):
-                # Synergia no longer knows the session, for example after a
-                # GET of /eusprawiedliwienia ended it (live 2026-11-23). The
-                # launch comes before the operation's own request, so nothing
-                # was applied and the read may sign in again once.
+                # Why: this is the launch, so nothing was applied; one re-login is safe.
                 expired = SessionExpiredError(ErrorKind.SESSION_EXPIRED)
                 expired._logged_out_page = True
                 raise expired
@@ -529,8 +525,7 @@ class AiohttpTransport:
             kind = ErrorKind.TIMEOUT
         except (ValueError, OverflowError):
             kind = ErrorKind.PARSE
-        # Scheduler cancellation joins but discards a worker exception. Preserve
-        # the stronger durability failure even when cancellation/close overlaps.
+        # Why: cancellation discards worker errors; a checkpoint failure outranks it.
         if state.failed:
             raise LibrusError(ErrorKind.CHECKPOINT)
         if cancelled:
@@ -670,7 +665,7 @@ class AiohttpTransport:
         except (ValueError, OverflowError):
             kind = ErrorKind.PARSE
         except LibrusError as error:
-            # A signed-server denial does not prove Librus session expiry.
+            # Why: a signed-server denial does not prove Librus session expiry.
             kind = (
                 ErrorKind.ACCESS_DENIED
                 if error.kind is ErrorKind.SESSION_EXPIRED
@@ -890,7 +885,7 @@ class AiohttpTransport:
                         instant = parsedate_to_datetime(value)
                         seconds = (instant - datetime.now(UTC)).total_seconds()
                     if math.isfinite(seconds) and seconds >= 0:
-                        # Avoid platform timer overflow from untrusted headers.
+                        # Why: an untrusted Retry-After could overflow platform timers.
                         pause = max(pause, min(seconds, 24 * 60 * 60))
             except (ValueError, TypeError, OverflowError):
                 pass

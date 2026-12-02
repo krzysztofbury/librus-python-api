@@ -50,7 +50,7 @@ def safe_attachment_filename(filename: str) -> str:
     ).strip(" .")
     if name.split(".", 1)[0].upper() in _RESERVED:
         name = "_" + name
-    # Truncate on UTF-8 codepoint boundaries, leaving room for collision suffixes.
+    # Why: cut on UTF-8 boundaries, leaving room for collision suffixes.
     name = name.encode()[:MAX_FILENAME_BYTES].decode("utf-8", errors="ignore")
     return name.rstrip(" .") or "attachment"
 
@@ -120,8 +120,7 @@ def _publish(directory: int, descriptor: int, temporary: str, name: str) -> str:
     for index in range(MAX_FILENAME_ATTEMPTS):
         candidate = name if index == 0 else f"{path.stem} ({index}){path.suffix}"
         try:
-            # A same-directory hard link is atomic and fails if any target exists,
-            # including a dangling symlink. There is no check-then-replace race.
+            # Why: a same-directory hard link is atomic and fails if any target exists.
             os.link(
                 temporary,
                 candidate,
@@ -153,8 +152,7 @@ async def publish_attachment(
     if not isinstance(stream, AttachmentStream) or not isinstance(directory, Path):
         raise LibrusError(ErrorKind.INVALID_INPUT)
     validate_max_bytes(max_bytes)
-    # POSIX requires no-follow directory-relative opens; Windows uses pinned
-    # private handles instead, without emulating these flags by path checks.
+    # Why: POSIX needs no-follow relative opens; Windows uses pinned handles instead.
     if sys.platform != "win32" and (
         not hasattr(os, "O_DIRECTORY") or not hasattr(os, "O_NOFOLLOW")
     ):
@@ -214,7 +212,7 @@ async def publish_attachment(
     except OSError:
         failed = True
     finally:
-        # Local cleanup has no outstanding worker and targets only our random name.
+        # Why: no worker is outstanding, and only our random name is removed.
         try:
             if descriptor is not None:
                 os.close(descriptor)
@@ -222,7 +220,8 @@ async def publish_attachment(
                     try:
                         os.unlink(directory / temporary)
                     except FileNotFoundError:
-                        pass  # A completed rename removed only our temporary name.
+                        # Why: a completed rename already removed our temporary name.
+                        pass
                 else:
                     assert directory_fd is not None
                     os.unlink(temporary, dir_fd=directory_fd)
@@ -239,9 +238,7 @@ async def publish_attachment(
                     windows_directory.close()
                 except OSError:
                     failed = True
-        # The atomic link is the commit point. Failing to remove our random
-        # temporary name afterwards leaves an inert private file, but must not
-        # report a complete, published attachment as a failed transfer.
+        # Why: the link is the commit point; a leftover temporary is inert.
         if failed and published is None:
             raise LibrusError(ErrorKind.STORAGE) from None
     raise LibrusError(ErrorKind.STORAGE)

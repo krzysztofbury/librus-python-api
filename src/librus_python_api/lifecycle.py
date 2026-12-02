@@ -12,8 +12,7 @@ async def join_owned[T](future: asyncio.Future[T]) -> bool:
     interrupted = False
     while not future.done():
         try:
-            # wait() never forwards cancellation to owned work and has no
-            # abandoned shield wrapper that can log an already-handled error.
+            # Why: wait(), unlike shield(), leaves owned work and handled errors alone.
             await asyncio.wait((future,))
         except asyncio.CancelledError:
             interrupted = True

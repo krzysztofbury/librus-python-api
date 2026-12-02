@@ -153,7 +153,7 @@ def test_complete_modern_acknowledgement_survives_return_deadline_without_replay
             client = service.account("student")
             await client.modern_identity()
             budget = ReceiptDeadlineBudget(max_requests=2)
-            budget.chunks_remaining = 2  # Warm identity GET, then the completed POST.
+            budget.chunks_remaining = 2  # Why: warm identity GET, then the POST.
             result = await prepare_modern(client).execute(budget=budget)
             assert result.status is (
                 SendStatus.ACCEPTED if accepted else SendStatus.REJECTED

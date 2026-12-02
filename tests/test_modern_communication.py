@@ -29,7 +29,7 @@ from tests.modern_support import ModernFixture, directory
 
 RECEIVED, SENT = MessageFolder.RECEIVED, MessageFolder.SENT
 
-# Invented counters with distinct values, so a misplaced key cannot pass.
+# Why: distinct invented counters, so a misplaced key cannot pass.
 UNREAD = {
     "inbox": 1,
     "notes": 2,
@@ -55,7 +55,7 @@ class CommunicationFixture(ModernFixture):
         self.message_count = 23
         self.subject = "Fixture subject"
         self.malformed_page: int | None = None
-        # Every live archive page observed on 2026-10-06 reported true.
+        # Why: every live archive page observed reported true.
         self.archiving: Any = True
 
     async def recipients(self, request: web.Request) -> web.Response:
@@ -136,7 +136,7 @@ class CommunicationFixture(ModernFixture):
             page, size = int(request.query["page"]), int(request.query["limit"])
             count = self.message_count
             if {"senderId", "receiverId", "unreadOnly"} & set(request.query):
-                count = 3  # A filtered selection is a different, smaller list.
+                count = 3  # Why: a filtered selection is a different, smaller list.
             first = (page - 1) * size
             default = {
                 "data": [
@@ -302,7 +302,7 @@ def test_modern_mailbox_cancel_deadline_and_budget_release_slots(mode: str) -> N
                 assert not fixture.sends
             finally:
                 fixture.release.set()
-            # None of these says the session is gone: no second launch.
+            # Why: none of these says the session is gone, so no second launch.
             fixture.block_stage = None
             await client.modern_messages(page_size=10)
             assert sum(path == "/wiadomosci3" for path, _ in fixture.calls) == 1
@@ -339,7 +339,7 @@ def test_a_cookie_limit_empties_the_jar_and_drops_the_modern_session() -> None:
 
 
 def test_a_cancelled_identity_binding_drops_the_modern_session() -> None:
-    # Unlike a mailbox read: the binding is what was being verified.
+    # Why: unlike a mailbox read, the binding is what was being verified.
     async def scenario() -> None:
         fixture = CommunicationFixture()
         async with fixture.running() as service:
@@ -363,8 +363,7 @@ def test_a_cancelled_identity_binding_drops_the_modern_session() -> None:
 
 
 def test_an_unrecognized_mailbox_body_drops_the_modern_session() -> None:
-    # A session the upstream no longer knows may be answered with such a body;
-    # keeping the session would fail every later read.
+    # Why: an unknown session may get such a body; keeping it fails later reads.
     async def scenario() -> None:
         fixture = CommunicationFixture()
         async with fixture.running() as service:
@@ -398,7 +397,7 @@ def test_cursor_and_content_stay_inside_their_mailbox_before_io() -> None:
             with pytest.raises(LibrusError) as error:
                 await client.modern_messages(cursor=current.next_cursor, archived=True)
             assert error.value.kind is ErrorKind.INVALID_INPUT
-            # No archived content route or mark-read effect is established.
+            # Why: no archived content route or mark-read effect is established.
             for item in archive.items[:1]:
                 with pytest.raises(LibrusError) as error:
                     await client.modern_message_content(

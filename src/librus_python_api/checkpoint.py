@@ -50,7 +50,7 @@ async def handoff(
         except BaseException:
             state.failed = True
 
-    # No cancellable await between complete receipt and establishing ownership.
+    # Why: no cancellable await between complete receipt and taking ownership.
     owned = asyncio.create_task(attempt())
     interrupted = await join_owned(owned)
     if owned.cancelled():

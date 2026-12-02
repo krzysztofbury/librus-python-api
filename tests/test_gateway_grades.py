@@ -50,7 +50,8 @@ from tests.gateway_grades_support import (
 from tests.grade_records_support import behaviour_row, grade_box, grades_html
 from tests.http_support import serve
 
-LOGIN_REQUESTS = 5  # portal, form, submission, callback, identity
+# Why: a login is the portal, form, submission, callback and identity requests.
+LOGIN_REQUESTS = 5
 
 
 def run(
@@ -106,12 +107,11 @@ def test_new_schema_rows_stay_empty_descriptive_subjects_on_the_page(
 
 
 def test_the_observed_live_layout_reads_the_populated_table_only() -> None:
-    # An owner's live page failed the first implementation, which counted the
-    # unclosed row-less table as a second table.
+    # Why: the observed page has an unclosed row-less table before the real one.
     page = observed_descriptive_page().encode()
     records, table = parse_grade_page(page)
     assert records == parse_grade_records(page)
-    # Its header row is column labels, not a subject named "Przedmiot".
+    # Why: the header row holds column labels, not a subject named "Przedmiot".
     assert {a.subject for a in records.averages} == {
         "Fixture Language",
         "Fixture Nature",
@@ -262,9 +262,10 @@ def page(**member: Any) -> dict[str, Any]:
 
 
 def test_the_recorded_pagination_member_of_a_complete_page_is_accepted() -> None:
-    # Observed 2026-11-13: limit, page and total integers beside data.
+    # Why: observed 2026-11-13: limit, page and total integers beside data.
     assert len(parse_partial_grades(encoded(partial_grades()))) == 2
-    full = page(limit=2)  # a full page with an equal total is complete
+    # Why: a full page whose total equals its item count is complete.
+    full = page(limit=2)
     assert len(parse_partial_grades(encoded(partial_grades(**full)))) == 2
 
 
@@ -289,7 +290,7 @@ def test_a_page_other_than_the_first_is_unsupported(number: int) -> None:
 @pytest.mark.parametrize(
     "member",
     [
-        {"total": 1},  # below the items received
+        {"total": 1},  # Why: a total of 1 is below the two items received.
         {"total": "2"},
         {"total": True},
         {"total": 2.0},
@@ -314,8 +315,7 @@ def test_a_member_of_another_shape_fails_closed(pagination: Any) -> None:
 
 
 def test_a_partial_grades_response_without_the_member_is_rejected() -> None:
-    # Every observed PartialGrades response (empty or populated) carried it,
-    # so its absence is an unrecorded shape, not a single page.
+    # Why: every observed response carried it, so its absence is an unknown shape.
     body = partial_grades()
     del body["pagination"]
     with pytest.raises(ParseError):
@@ -364,7 +364,7 @@ def test_parent_read_adds_gateway_grades_to_the_all_view() -> None:
         "GET",
     ]
     assert user["reference"] == PARENT
-    # A parent login reads the grades of its assigned student.
+    # Why: a parent login reads the grades of its assigned student.
     assert grades["reference"] == STUDENT
     assert grades["body"] == b"{}"
     assert grades["content_type"] == "application/json"
@@ -380,7 +380,7 @@ def test_parent_read_adds_gateway_grades_to_the_all_view() -> None:
     assert records.numeric == page.numeric
     assert records.averages == page.averages
     first, second = records.descriptive
-    # The page's name for the subject's numeric ID wins over the gateway name.
+    # Why: the page's name for a subject ID wins over the gateway's name.
     assert (first.subject, first.raw, first.day, first.semester) == (
         "Fixture Nature",
         "B",
@@ -400,8 +400,7 @@ def test_parent_read_adds_gateway_grades_to_the_all_view() -> None:
         ("Komentarz", "Fixture remark"),
         ("Skala", "B"),
     )
-    # Without a scale value the content is the grade; a subject the page does
-    # not list keeps the gateway name; an unlisted teacher stays unknown.
+    # Why: no scale value makes the content the grade; unlisted names fall back.
     assert (second.subject, second.raw, second.day, second.semester) == (
         "Fixture Choir",
         "Fixture sings in tune",
@@ -415,7 +414,7 @@ def test_parent_read_adds_gateway_grades_to_the_all_view() -> None:
 
 
 def test_student_read_uses_its_own_identifier_and_empty_data_is_empty() -> None:
-    # Observed live: an empty data collection with a pagination member.
+    # Why: observed live: an empty data collection with a pagination member.
     fixture = GatewayGradesFixture()
     fixture.bodies["descriptive_token_info"] = {"UserIdentifier": STUDENT}
     fixture.bodies["descriptive_user_info"] = {
@@ -437,8 +436,7 @@ def test_student_read_uses_its_own_identifier_and_empty_data_is_empty() -> None:
 
 
 def test_a_filled_table_is_read_by_the_record_parser_without_the_gateway() -> None:
-    # Reported in #115 from a synthetic example: plain cells with values and no
-    # script hooks made the whole grades read fail.
+    # Why: #115, plain cells with values and no script hooks failed the read.
     rows = filled_row(first="5") + filled_row("302", "Fixture Music", second="4 + 5")
     page = descriptive_page(descriptive_table(rows))
     records, table = parse_grade_page(page.encode())
@@ -518,7 +516,7 @@ def test_unseen_filled_table_layouts_fail_closed(
 
 
 def test_a_filled_table_with_gateway_detail_rows_is_unsupported() -> None:
-    # The detail rows are what the page script fills from the gateway.
+    # Why: the page script fills the detail rows from the gateway.
     page = observed_descriptive_page(filled_row(first="5"))
     with pytest.raises(UnsupportedCapabilityError):
         parse_grade_page(page.encode())
@@ -542,8 +540,7 @@ def box_page(
 
 
 def test_a_box_table_is_read_from_its_boxes_without_the_gateway() -> None:
-    # #173, reported on #76 (2026-11-15) with a sanitized page: grade boxes in the
-    # semester cells and filled detail rows failed the whole grades read.
+    # Why: #173, grade boxes with filled detail rows failed the whole read.
     records, table = parse_grade_page(box_page().encode())
     assert table is not None and table.filled
     assert dict(table.subjects) == {301: "Fixture Nature", 302: "Fixture Music"}
@@ -568,12 +565,11 @@ def test_a_box_table_is_read_from_its_boxes_without_the_gateway() -> None:
     result = read_grades(fixture)
     assert fixture.gateway == []
     assert result.records == records
-    # A box table without any grades yet still has filled detail rows.
+    # Why: a box table without any grades yet still has filled detail rows.
     empty = box_page("Brak ocen", details_row())
     records, table = parse_grade_page(empty.encode())
     assert table is not None and table.filled and records.descriptive == ()
-    # #184: one empty marker and no period headings, next to a subject with
-    # grades, failed the whole grades read.
+    # Why: #184, one empty marker without period headings failed the read.
     unscoped = box_page(rows=box_row("302", "Fixture Music") + NO_GRADES_DETAILS)
     records, table = parse_grade_page(unscoped.encode())
     assert table is not None and table.filled
@@ -604,8 +600,7 @@ def test_a_box_table_is_read_from_its_boxes_without_the_gateway() -> None:
 def test_a_wrapped_skill_or_area_continues_on_its_own_line(
     box: str, field: str, value: str
 ) -> None:
-    # librus-mcp#136: a skill wrapped onto an unlabelled line, 14 characters
-    # long, failed the whole grades read of a parent login.
+    # Why: librus-mcp#136, a 14-character unlabelled wrapped skill line failed.
     records, _ = parse_grade_page(
         box_page(box + skill_box("C+", "2026-10-13 (wt.)")).encode()
     )
@@ -615,8 +610,7 @@ def test_a_wrapped_skill_or_area_continues_on_its_own_line(
 
 
 def test_a_long_free_text_tooltip_is_bounded_by_fields_not_lines() -> None:
-    # librus-mcp#136: a descriptive grade's tooltip had more than 32 lines,
-    # some of them blank, and the line count failed the grades read with LIMIT.
+    # Why: librus-mcp#136, a tooltip over 32 lines failed the read with LIMIT.
     skill = "<br />".join(f"Fixture skill line {n}" for n in range(20))
     comment = "<br /><br />".join(f"Fixture remark line {n}" for n in range(20))
     box = skill_box(skill=skill, comment=comment)
@@ -630,8 +624,7 @@ def test_a_long_free_text_tooltip_is_bounded_by_fields_not_lines() -> None:
 
 
 def test_free_text_lines_holding_a_colon_stay_text_in_a_box_tooltip() -> None:
-    # librus-mcp#136: the skill and the comment of a descriptive grade are
-    # teacher text that may hold `Word: text` lines between plain ones.
+    # Why: skill and comment are teacher text that may hold `Word: text` lines.
     skill = "Fixture skill<br />Fixture part: one<br />Fixture skill end"
     comment = "Fixture remark<br />Fixture aspect: well<br /><br />Fixture end"
     page = box_page(
@@ -647,8 +640,7 @@ def test_free_text_lines_holding_a_colon_stay_text_in_a_box_tooltip() -> None:
 
 @pytest.mark.parametrize(("lines", "fails"), [(256, False), (257, True)])
 def test_tooltip_line_bound_counts_non_blank_lines(lines: int, fails: bool) -> None:
-    # skill_box has six lines; the rest continue the comment, each followed by
-    # a blank line that does not count.
+    # Why: skill_box has six lines; the rest are comment lines with blank gaps.
     comment = "<br /><br />".join(f"<i>{n}</i>" for n in range(lines - 5))
     box = skill_box(comment=comment)
     page = box_page(box + skill_box("C+", "2026-10-13 (wt.)")).encode()
@@ -662,8 +654,7 @@ def test_tooltip_line_bound_counts_non_blank_lines(lines: int, fails: bool) -> N
 
 @pytest.mark.parametrize(("fields", "fails"), [(32, False), (33, True)])
 def test_tooltip_field_bound_counts_distinct_fields(fields: int, fails: bool) -> None:
-    # The six fields of skill_box plus labelled extras after `Data`, where they
-    # are fields; inside the comment they would be its text.
+    # Why: labelled lines after `Data` are fields; in the comment they are text.
     extra = "".join(f"<br />Fixture {n}: x" for n in range(fields - 6))
     box = skill_box(day="2026-10-06 (wt.)" + extra)
     page = box_page(box + skill_box("C+", "2026-10-13 (wt.)")).encode()
@@ -676,7 +667,7 @@ def test_tooltip_field_bound_counts_distinct_fields(fields: int, fails: bool) ->
 
 
 def test_a_line_after_a_known_label_still_fails_the_grades_page() -> None:
-    # Only free text continues; an unlabelled line after `Data` is a layout.
+    # Why: only free text continues; an unlabelled line after `Data` is a layout.
     box = skill_box(day="2026-10-06 (wt.)<br />Fixture stray")
     with pytest.raises(ParseError):
         parse_grade_page(box_page(box + skill_box("C+", "2026-10-13 (wt.)")).encode())
@@ -685,7 +676,7 @@ def test_a_line_after_a_known_label_still_fails_the_grades_page() -> None:
 @pytest.mark.parametrize(
     "page,expected",
     [
-        # The detail rows must list exactly the boxes' grades, or one is lost.
+        # Why: the detail rows must list exactly the boxes' grades, or one is lost.
         (
             box_page(details=details_row(first=[*BOX_DETAILS, ("O", "2026-10-20")])),
             UnsupportedCapabilityError,
@@ -703,7 +694,7 @@ def test_a_line_after_a_known_label_still_fails_the_grades_page() -> None:
             UnsupportedCapabilityError,
         ),
         (box_page(details=details_row(second=BOX_DETAILS)), UnsupportedCapabilityError),
-        # The boxes carry no grade text, so a detail row with it would lose it.
+        # Why: the boxes carry no grade text, so a detail row's text would be lost.
         (
             box_page(details=details_row(first=BOX_DETAILS, content="Fixture text")),
             UnsupportedCapabilityError,
@@ -742,7 +733,7 @@ def test_a_line_after_a_known_label_still_fails_the_grades_page() -> None:
             ),
             UnsupportedCapabilityError,
         ),
-        # Matching detail rows, so only the cell check can reject these.
+        # Why: the detail rows match, so only the cell check can reject these.
         (box_page("5", details_row()), UnsupportedCapabilityError),
         (box_page(first=BOXES + " Fixture"), UnsupportedCapabilityError),
         (box_page(first=f"<b>{BOXES}</b>"), UnsupportedCapabilityError),
@@ -753,8 +744,7 @@ def test_a_line_after_a_known_label_still_fails_the_grades_page() -> None:
             ),
             UnsupportedCapabilityError,
         ),
-        # #184: the marker without period headings only stands for no grades
-        # in either period, and nothing may follow it.
+        # Why: #184, a marker without headings means no grades; nothing may follow.
         (
             box_page(details=details_row(body=EMPTY_MARKER_ROW)),
             UnsupportedCapabilityError,
@@ -860,8 +850,7 @@ REJECTED_TABLES = {
 @pytest.mark.parametrize("view", list(GradeView))
 @pytest.mark.parametrize("case", list(REJECTED_TABLES))
 def test_every_view_rejects_the_same_table_layouts(view: GradeView, case: str) -> None:
-    # #123: week and last-login (which notifications read) once returned
-    # summaries or nothing for a table the all view rejected.
+    # Why: #123, week and last-login once passed tables the all view rejected.
     page, expected = REJECTED_TABLES[case]
     fixture = GatewayGradesFixture()
     fixture.grade_body = page
@@ -904,7 +893,7 @@ def test_pages_without_the_table_and_other_views_make_no_gateway_request() -> No
     assert fixture.gateway == []
     assert result.records == parse_grade_records(fixture.grade_body.encode())
     for view in (GradeView.WEEK, GradeView.LAST_LOGIN):
-        # The page script narrows these views by an unknown field.
+        # Why: the page script narrows these views by an unknown field.
         fixture = GatewayGradesFixture()
         result = read_grades(fixture, view)
         assert fixture.gateway == []
@@ -996,8 +985,7 @@ def test_gateway_errors_propagate_without_a_partial_result_or_replay(
 
 
 def test_a_refused_gateway_leaves_the_other_grade_views_readable() -> None:
-    # The page-level access-denied cooldown covers every grade view, so a
-    # gateway refusal must not raise it; notifications read LAST_LOGIN.
+    # Why: a page access-denied cooldown would block every view, LAST_LOGIN too.
     fixture = GatewayGradesFixture()
     fixture.raw["descriptive_users"] = (403, b"", "application/json")
 
@@ -1053,7 +1041,7 @@ def test_gateway_reads_share_the_grade_read_budget() -> None:
 def test_page_and_gateway_records_share_the_grade_record_bound(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # The page holds one record and the gateway adds two.
+    # Why: the page holds one record and the gateway adds two.
     monkeypatch.setattr("librus_python_api.service.GRADE_MAX_RECORDS", 3)
     fixture = GatewayGradesFixture()
     fixture.grade_body = grades_html(extra=descriptive_table())
@@ -1067,9 +1055,7 @@ def test_page_and_gateway_records_share_the_grade_record_bound(
 def test_behaviour_point_entries_count_toward_the_merged_record_bound(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # #195: the page parser counts behaviour-point entries, and the gateway
-    # merge did not, so the merged result could pass the bound. The page holds
-    # one grade and one behaviour entry; the gateway adds two.
+    # Why: #195, page has one grade and one behaviour entry, the gateway two.
     page = grades_html(rows=behaviour_row(), extra=descriptive_table())
     monkeypatch.setattr("librus_python_api.service.GRADE_MAX_RECORDS", 4)
     fixture = GatewayGradesFixture()

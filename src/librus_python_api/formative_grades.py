@@ -163,7 +163,7 @@ def read_formative_table(
                 _fail(ErrorKind.PARSE)
             cells = cells[1:]
         elif cells and cells[0].tag == "th":
-            # A new subject before the spanning group ended.
+            # Why: a subject heading inside a spanning group is a broken layout.
             _fail(ErrorKind.PARSE)
         remaining -= 1
         item = _item(subject, cells)

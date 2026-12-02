@@ -83,7 +83,7 @@ def test_missing_aiohttp_replay_switch_stops_traffic_before_any_request(
                 ConnectionSettings(synergia_origin=origin, api_origin=origin),
                 TransportLimits(),
             )
-            # Simulates an aiohttp release that renamed the private attribute.
+            # Why: an aiohttp release may rename the private attribute.
             monkeypatch.setattr(
                 aiohttp.ClientSession,
                 "ATTRS",
@@ -324,8 +324,7 @@ def test_slow_body_timeout_releases_connector_before_next_request(
                 TransportLimits(),
             )
             try:
-                # Initialization/DNS may outlast a tiny deadline. Warm the same
-                # connector, then prove timeout happened during an actual body.
+                # Why: setup may outlast a tiny deadline, so warm the connector first.
                 assert (
                     await transport.request("login_authorization", RequestBudget())
                 ).body == b"ready"
@@ -390,12 +389,13 @@ CREDENTIALS = LoginSubmission(SecretStr("fixture"), SecretStr("fixture-secret"))
 @pytest.mark.parametrize(
     "endpoint,form",
     [
-        ("attendance", CREDENTIALS),  # credentials only go to the login submission
+        # Why: credentials only go to the login submission.
+        ("attendance", CREDENTIALS),
         ("grades", CREDENTIALS),
         ("login_submit", {"login": "fixture", "pass": "fixture-secret"}),
-        ("timetable", None),  # a view-changing POST always carries its form
+        ("timetable", None),  # Why: a view-changing POST always carries its form.
         ("agenda", {"rok": 2026}),
-        ("identity", {"fixture": "value"}),  # a GET never carries a form body
+        ("identity", {"fixture": "value"}),  # Why: a GET never carries a form body.
         ("agenda", {"rok": "2026", "miesiac": "10", "extra": "1"}),
         ("timetable", {"rok": "2026"}),
         ("agenda", {"rok": "2026", "miesiac": "1" * 65}),
@@ -459,7 +459,7 @@ def test_mismatched_forms_are_rejected_before_dispatch(
 
 @pytest.mark.parametrize("form", [{"zmiany_logowanie_wszystkie": "1"}, {}, CREDENTIALS])
 def test_partial_grades_read_takes_no_caller_supplied_body(form: object) -> None:
-    # Its only body is the fixed JSON object the transport writes itself.
+    # Why: its only body is the fixed JSON object the transport writes itself.
     async def scenario() -> None:
         async with RequestScheduler(("a",), limits=SchedulerLimits()) as scheduler:
             transport = AiohttpTransport(

@@ -25,13 +25,11 @@ from librus_python_api.parsers import parse_page
 
 
 def _entry(element: html.HtmlElement, semester: Literal[1, 2]) -> AttendanceRecord:
-    # Some source-informed tooltips separate complete bold label/value blocks
-    # without BR tags. Retain the closing tags while adding field boundaries.
+    # Why: some tooltips separate bold label/value blocks without BR tags.
     title = element.get("title", "")
     if len(title) > GRADE_MAX_METADATA_LENGTH:
         raise LibrusError(ErrorKind.LIMIT)
-    # A known Librus notice is a whole line of its own; other unlabelled lines
-    # still fail in tooltip_fields.
+    # Why: a known Librus notice is a whole line; other unlabelled lines still fail.
     notices: list[tuple[str, str]] = []
     lines = []
     for line in re.split(r"<br\s*/?>|\n", title, flags=re.I):
@@ -77,7 +75,7 @@ def _plain_cell_is_layout(cell: html.HtmlElement) -> bool:
     value = markup.text(cell)
     if value in ATTENDANCE_EMPTY_MARKERS or re.fullmatch(r"[0-9]{1,2}", value):
         return True
-    # Civil day labels in grid cells do not create attendance records.
+    # Why: civil day labels in grid cells do not create attendance records.
     if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(?: \([^()]+\))?", value):
         markup.civil_date(value)
         return True

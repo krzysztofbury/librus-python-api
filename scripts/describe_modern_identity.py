@@ -48,7 +48,7 @@ def describe_modern_identity(
     if type(data) is not dict or len(data) > 64:
         return report
     report["top_level"] = _fields(data, owner)
-    # Only one known wrapper layer, never arbitrary keys or recursive traversal.
+    # Why: only one known wrapper layer, never arbitrary keys or recursion.
     for key in ("data", "account", "user"):
         value = data.get(key)
         if type(value) is dict and len(value) <= 64:

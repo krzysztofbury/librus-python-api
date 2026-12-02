@@ -90,9 +90,9 @@ class DiagnosticEvent:
     elapsed_seconds: float
     budget_requests_dispatched: int
     budget_response_bytes: int
-    # Code locations of a failure (see diagnostics.failure_frames), else empty.
+    # Why: code locations from diagnostics.failure_frames; empty without a failure.
     frames: tuple[str, ...] = ()
-    # HTTP status of the operation's last checked read response, if any.
+    # Why: from the operation's last checked read response; None without one.
     http_status: int | None = None
 
 
@@ -217,7 +217,7 @@ class MessageRecipientReceipt:
     recipient: str = field(repr=False)
     raw_status: str = field(repr=False)
     read_timestamp: MessageTimestamp | None = field(repr=False)
-    # Displayed class label of the optional middle column; None without it.
+    # Why: the optional middle column's displayed class label; None without it.
     recipient_class: str | None = field(default=None, repr=False)
 
 
@@ -409,7 +409,7 @@ class ModernMessageReference:
     folder: MessageFolder
     identifier: str = field(repr=False)
     account: str = field(repr=False)
-    # Listed from the archive mailbox. Archived content opens are not supported.
+    # Why: listed from the archive mailbox, whose content opens are unsupported.
     archived: bool = False
 
 
@@ -439,7 +439,7 @@ class ModernCorrespondents:
 
 @dataclass(frozen=True, slots=True)
 class ModernTeacherSubject:
-    # The teacher's modern account ID, as a decimal string.
+    # Why: the teacher's modern account ID, as a decimal string.
     teacher_identifier: str = field(repr=False)
     subject: str = field(repr=False)
 
@@ -476,7 +476,7 @@ class ModernMessagesPage:
     archived: bool = False
     correspondent: ModernCorrespondentReference | None = field(default=None, repr=False)
     unread_only: bool = False
-    # Archive listings only: the upstream archivingInProgress status flag.
+    # Why: the upstream archivingInProgress flag, sent only for archive listings.
     archiving_in_progress: bool | None = None
 
 
@@ -508,7 +508,7 @@ class ModernMessages:
     archived: bool = False
     correspondent: ModernCorrespondentReference | None = field(default=None, repr=False)
     unread_only: bool = False
-    # Archive listings only: the upstream archivingInProgress status flag.
+    # Why: the upstream archivingInProgress flag, sent only for archive listings.
     archiving_in_progress: bool | None = None
 
 
@@ -553,7 +553,7 @@ class ModernMessageRecipientReceipt:
     channel: Literal["to", "cc", "bcc"]
     read: bool | None
     read_at: datetime | None = field(repr=False)
-    # The observed readed field is not an independent delivery acknowledgement.
+    # Why: the upstream `readed` field is no independent delivery acknowledgement.
     delivered: None = None
 
 
@@ -595,8 +595,7 @@ class SchoolReference:
     account: str = field(repr=False)
 
 
-# A credential submission keeps secrets out of reprs; other POST forms are
-# built only by the fixed form functions in config.
+# Why: a login submission hides secrets in reprs; config builds the other forms.
 type RequestForm = LoginSubmission | Mapping[str, str] | None
 
 
@@ -830,7 +829,7 @@ class Timetable:
 
 @dataclass(frozen=True, slots=True)
 class Announcement:
-    # A content-addressed account-scoped reference, never an upstream resource ID.
+    # Why: a content-addressed account-scoped key, never an upstream resource ID.
     reference: str = field(repr=False)
     title: str = field(repr=False)
     author: str = field(repr=False)
@@ -956,7 +955,7 @@ class HomeworkItem:
     category: str = field(repr=False)
     assigned_on: date = field(repr=False)
     due_on: date = field(repr=False)
-    # Raw solution-upload status; None when the school layout has no column.
+    # Why: raw solution-upload status; None when the school layout has no column.
     submission_status: str | None = field(repr=False)
     marked_done_at: datetime | None = field(repr=False)
     reference: SchoolReference | None = field(repr=False)
@@ -1097,7 +1096,7 @@ class NumericGrade:
         Computed, not a field: canonical notification IDs hash the record's
         fields, so stored identities stay unchanged.
         """
-        # Lazy import: config imports this module.
+        # Why: lazy import, since config imports this module.
         from librus_python_api.config import FORMATIVE_DETAIL_PATH_PREFIX
         from librus_python_api.markup import detail_id
 
@@ -1160,7 +1159,7 @@ class DescriptiveGrade:
         Computed, not a field: canonical notification IDs hash the record's
         fields, so stored identities stay unchanged.
         """
-        # Lazy import: config imports this module.
+        # Why: lazy import, since config imports this module.
         from librus_python_api.config import FORMATIVE_DETAIL_PATH_PREFIX
         from librus_python_api.markup import detail_id
 
@@ -1278,12 +1277,11 @@ class GradeRecords:
         default=(), repr=False
     )
     formative: tuple[FormativeGrade, ...] = field(default=(), repr=False)
-    # A point table's period results, on its score scale; never merged into
-    # `averages`, whose values are the ordinary grade-scale means.
+    # Why: point-table results use the score scale, so they stay out of `averages`.
     point_results: tuple[SchoolAverage, ...] = field(default=(), repr=False)
-    # The page's correction brackets; only the all view was seen to show them.
+    # Why: only the all view was seen to show correction brackets.
     corrections: tuple[GradeCorrection, ...] = field(default=(), repr=False)
-    # The behaviour row's points, apart from grades; empty without points.
+    # Why: behaviour-row points, kept apart from grades; empty without points.
     behaviour_points: tuple[BehaviourPoints, ...] = field(default=(), repr=False)
 
 
@@ -1305,10 +1303,9 @@ class GradeWindow:
     observation: Observation
     view: GradeView = GradeView.ALL
     formative: tuple[FormativeGrade, ...] = field(default=(), repr=False)
-    # Each correction with at least one of its grades in the window, whole.
+    # Why: a correction with any grade in the window is kept whole.
     corrections: tuple[GradeCorrection, ...] = field(default=(), repr=False)
-    # Each behaviour-points item with an entry in the window, with only those
-    # entries and its tally; a tally without entries stays outside.
+    # Why: only entries in the window; a tally without entries stays outside.
     behaviour_points: tuple[BehaviourPoints, ...] = field(default=(), repr=False)
 
 
@@ -1453,8 +1450,7 @@ class SubjectFrequencies:
     start: date | None
     end: date | None
     observation: Observation
-    # Attendance whose lesson or subject Librus could not resolve; None when
-    # every record resolved.
+    # Why: attendance whose lesson or subject did not resolve; None when all did.
     unresolved: FrequencyMeasure | None = None
 
 
@@ -1470,9 +1466,7 @@ class _NumericReferenceWire(BaseModel):
 
 class _AttendanceWire(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore", hide_input_in_errors=True)
-    # Opaque: a parent login's rows failed a digits-only pattern (librus-mcp#136,
-    # shape unseen). szkolny-android strips non-digits from this ID, which
-    # suggests a prefix such as `t`. It only detects duplicate rows.
+    # Why: parent logins send non-digit IDs (librus-mcp#136); only duplicates use it.
     Id: Annotated[str | None, Field(pattern=r"^[!-~]{1,64}$")] = None
     Date: Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
     Semester: Literal[1, 2]
@@ -1526,7 +1520,7 @@ class _SubjectEnvelopeWire(BaseModel):
 
 
 class _CollectionLessonWire(_NumericReferenceWire):
-    # Collection rows may omit a subject; such lessons resolve individually.
+    # Why: collection rows may omit a subject; such lessons resolve individually.
     Subject: _NumericReferenceWire | None = None
 
 
@@ -1536,7 +1530,7 @@ class _LessonsEnvelopeWire(BaseModel):
 
 
 class _CollectionSubjectWire(_NumericReferenceWire):
-    # Blank names resolve individually, where the strict subject contract applies.
+    # Why: blank names resolve individually, under the strict subject contract.
     Name: Annotated[str | None, Field(max_length=1024)] = None
 
 
@@ -1571,9 +1565,7 @@ class _PersonWire(BaseModel):
 
 class _AccountWire(_PersonWire):
     UserId: Annotated[str | None, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")] = None
-    # The login's account group, internal only: 5 on parent and 8 on student
-    # logins observed (2026-11-13). Any value other than a plain integer reads
-    # as unknown, so an unexpected shape never breaks the identity read.
+    # Why: internal; 5 parent, 8 student (seen 2026-11-13); odd shapes read unknown.
     GroupId: int | None = None
 
     @field_validator("UserId", mode="before")

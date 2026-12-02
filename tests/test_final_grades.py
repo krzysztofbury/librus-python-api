@@ -70,7 +70,7 @@ def test_rendered_summary_boundaries_preserve_words_and_grade_symbols(
 
 
 def test_browser_html_end_tag_repair_keeps_summary_semantics() -> None:
-    # Independently authored mismatched tags, not a live response excerpt.
+    # Why: independently authored mismatched tags, not a live response excerpt.
     body = summary_html().replace("<body>", "<body><div>Display noise</em></div>")
     (item,) = parse_final_grades(body.encode())
     assert item.subject == "Fixture Language"
@@ -122,7 +122,8 @@ def test_login_grant_chain_and_form_reuse_are_bounded_wire_behaviour(
                 assert [path for path, _ in fixture.calls] == [
                     "/loguj/portalRodzina",
                     "/OAuth/Authorization",
-                    "/OAuth/Authorization",  # The only POST, not another GET.
+                    # Why: the second entry is the only POST, not another GET.
+                    "/OAuth/Authorization",
                     "/OAuth/Authorization/2FA",
                     "/OAuth/Authorization/PerformLogin",
                     "/OAuth/Authorization/Grant",
@@ -158,8 +159,7 @@ def test_reordered_header_and_body_columns_stay_aligned() -> None:
             "<td></td><td></td><td>progressing</td>",
             '<td colspan="3">good</td>',
         ),
-        # Only the first period's current-grade column is named, so the
-        # second points cell over the predicted column goes unseen.
+        # Why: only period one's current column is named; period two's cell is unseen.
         grades_html(
             rows='<tr><td></td><td>Zachowanie</td><td colspan="2">50</td>'
             '<td>good</td><td colspan="3">50</td><td>-</td><td>very good</td></tr>'
@@ -173,9 +173,7 @@ def test_reordered_header_and_body_columns_stay_aligned() -> None:
 def test_a_merged_behaviour_field_needs_current_grade_columns_to_check(
     markup: str,
 ) -> None:
-    # Without both current-grade columns in the header, nothing shows whether
-    # a merged cell is the behaviour points or a summary value (#192). Values
-    # that merge with other columns are covered in test_grade_records.py.
+    # Why: without both current columns a merged cell is ambiguous (#192).
     with pytest.raises(ParseError):
         parse_final_grades(markup.encode())
 
@@ -334,7 +332,7 @@ def test_other_tables_and_detail_rows_are_not_summary_subjects() -> None:
         ),
         lambda text: text.replace(
             "<tbody>",
-            # Identical to the real row, so only the duplicate check rejects it.
+            # Why: identical to the real row, so only the duplicate check rejects it.
             "<tbody><tr><td></td><td>Fixture Language</td><td>4+</td><td></td>"
             "<td></td><td>progressing</td><td>-</td></tr>",
         ),

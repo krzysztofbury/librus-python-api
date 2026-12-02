@@ -174,8 +174,7 @@ async def modern_teacher_subjects(ctx: Context) -> Observed:
 
 @check("session_alive", reads={"identity"})
 async def session_alive(ctx: Context) -> Observed:
-    # A fresh identity read proves the session survived every step, including
-    # the counter read that once logged parent accounts out.
+    # Why: the counter read once logged parent accounts out.
     await ctx.client.identity(budget=ctx.budget)
     return POPULATED
 
@@ -213,9 +212,7 @@ async def student_information(ctx: Context) -> Observed:
     return POPULATED
 
 
-# An all-view grade read on a page whose new-schema descriptive table has empty
-# `gradesCell` hooks also reads these gateway routes; two of them take the
-# login's identifier. A bare-text or box table and the other views read none.
+# Why: an all view with empty new-schema `gradesCell` hooks reads these routes.
 GRADE_READS = frozenset(
     {
         "grades",
@@ -279,8 +276,7 @@ async def grade_detail(ctx: Context) -> Observed:
 
 
 def grade_view(view: GradeView) -> Check:
-    # The week and last-login views (notifications read the latter) run the
-    # same new-schema table checks as the all view, without gateway reads.
+    # Why: notifications read the last-login view; no gateway reads in either.
     @check(f"grades_{view.name.lower()}", reads={"grades"})
     async def probe(ctx: Context) -> Observed:
         records = (await ctx.client.grades(view=view, budget=ctx.budget)).records
@@ -538,8 +534,7 @@ async def class_free_days(ctx: Context) -> Observed:
     return coverage_of(len(result.items), count=len(result.items))
 
 
-# Only a parent login (`GroupId` 5) sends the request; a student login reports
-# `unsupported_capability` without one, since the page ends its session.
+# Why: on a student login (not `GroupId` 5) the page ends its session.
 @check("justifications", reads={"justifications"})
 async def justifications(ctx: Context) -> Observed:
     result = await ctx.client.justifications(budget=ctx.budget)
@@ -550,7 +545,7 @@ WEEKLY_READS: tuple[Check, ...] = (
     class_free_days,
     justifications,
     student_information,
-    # The narrower views first, so the login ends on the all view as before.
+    # Why: narrower views first, so the login ends on the all view.
     grade_view(GradeView.WEEK),
     grade_view(GradeView.LAST_LOGIN),
     grades,
@@ -579,10 +574,7 @@ WEEKLY_READS: tuple[Check, ...] = (
     modern_recipients,
     modern_sent_content,
 )
-# Measured fixture requests per login: 53. The budget leaves live headroom for
-# more attendance rows to resolve, as the design targets about 70. A login whose
-# grades page has the new-schema table with empty `gradesCell` hooks adds three
-# to five gateway reads to each of the two all-view grade checks.
+# Why: 53 fixture requests a login, new-schema grades add 6 to 10; aim for ~70.
 WEEKLY = Profile(
     "weekly",
     (*RELEASE_READS, *WEEKLY_READS, session_alive),

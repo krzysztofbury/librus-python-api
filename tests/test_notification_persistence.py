@@ -265,8 +265,7 @@ def test_bounded_raw_slices_require_ack_and_drain_without_live_calls(
                         and second.has_more_schedule
                         and not second.first_run
                     )
-                    # A late retry of the last committed receipt must not discard
-                    # or accidentally acknowledge the newer staged delivery.
+                    # Why: a late retry must not drop or acknowledge the newer delivery.
                     await workflow.acknowledge(first.receipt)
                     assert await workflow.poll(categories=AGENDA) == second
                     await workflow.acknowledge(second.receipt)

@@ -159,7 +159,7 @@ def test_unsafe_storage_is_rejected_without_modifying_originals(
                 pass
         assert error.value.kind is ErrorKind.STORAGE
         assert database.read_bytes() == before
-        # Failed opens release every pinned parent/directory handle.
+        # Why: a failed open must release every pinned parent and directory handle.
         if damage not in {"directory_junction", "ancestor_junction"}:
             directory.rename(tmp_path / "after-failed-open")
 
@@ -383,7 +383,7 @@ def test_notification_lock_validation_stops_before_reading_or_network(
         async with offline_service("http://127.0.0.1:9") as service:
             context = service.account("student").context
             async with NotificationStore(directory) as store:
-                # State lookup exercises supported per-context exclusion.
+                # Why: the state lookup exercises the supported per-context exclusion.
                 await store.state(context=context)
             lock = next(directory.glob("notification-*.lock"))
             if damage == "acl":
@@ -406,9 +406,7 @@ def test_notification_lock_validation_stops_before_reading_or_network(
 def test_a_journal_deleted_during_the_sidecar_check_is_absent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stays: bool
 ) -> None:
-    # Another process's commit deletes its rollback journal between this
-    # check's lstat and open; a store then reported STORAGE after a dispatched
-    # send. A journal that stays and cannot be opened still fails closed.
+    # Why: another process's commit may delete its journal between lstat and open.
     from librus_python_api import _windows_filesystem as module
 
     directory = tmp_path / "state"

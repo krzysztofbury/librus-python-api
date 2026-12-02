@@ -18,7 +18,7 @@ from librus_python_api.models import RequestForm, TransportResponse
 from librus_python_api.transport import AiohttpTransport
 
 SAFE = frozenset({SideEffect.NONE, SideEffect.SELECT_VIEW})
-# Marked `none` upstream, but files are out of scope for live checks.
+# Why: marked `none` upstream, but files are out of scope for live checks.
 EXCLUDED = frozenset(
     {
         "attachment_resolve",

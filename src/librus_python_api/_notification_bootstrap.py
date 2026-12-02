@@ -61,7 +61,7 @@ def prepare_bootstrap(
             raise LibrusError(ErrorKind.INVALID_INPUT) from None
         identifier = canonical_notification_id(NotificationCategory.AGENDA, event)
         if identifier in agenda_ids:
-            # A conflict cannot silently consume an externally pending event.
+            # Why: a conflict cannot silently consume an externally pending event.
             raise LibrusError(ErrorKind.INVALID_INPUT)
         agenda_ids.add(identifier)
         final = NotificationItem(

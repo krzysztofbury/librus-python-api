@@ -62,7 +62,7 @@ def test_sent_content_with_no_correspondent_preserves_ordered_individual_receipt
 
 
 def test_sent_receipts_with_the_class_column_keep_the_displayed_class() -> None:
-    # Observed 2026-10-08 (issue #60): recipient, centred class label, status.
+    # Why: issue #60, sent receipts show recipient, centred class label, status.
     data = parse_message_content(
         sent_content_html(
             (
@@ -169,7 +169,7 @@ def test_sent_receipt_limits_are_errors_not_partial_results(
 def test_the_class_label_counts_toward_receipt_text_bounds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # 2 + 4 + 3 characters; without the class label the row would fit.
+    # Why: 2 + 4 + 3 characters; without the class label the row would fit.
     monkeypatch.setattr(
         "librus_python_api.message_content.MESSAGE_MAX_RECEIPT_TEXT_LENGTH", 8
     )
@@ -388,8 +388,7 @@ def test_received_open_invalidates_page_and_batch_even_if_parser_fails(
                     assert result.may_mark_read is True
                     assert result.content.reference == REFERENCE
                     assert "Fixture" not in repr(result)
-                    # Consent is required even for a warm cache; no accidental
-                    # side-effect waiver based on a summary's stale unread flag.
+                    # Why: a stale unread flag in a summary must not waive consent.
                     with pytest.raises(InvalidInputError):
                         await client.message_content(REFERENCE, max_age_seconds=60)
                 await client.messages_page(max_age_seconds=60)
@@ -401,8 +400,7 @@ def test_received_open_invalidates_page_and_batch_even_if_parser_fails(
 
 
 def test_a_logged_out_received_open_is_not_repeated() -> None:
-    # Opening marks a message read; the open is not repeated in a new session,
-    # it fails as an expiry and the next call signs in again.
+    # Why: opening marks a message read, so it is never repeated.
     async def scenario() -> None:
         fixture = ReadsFixture()
         async with serve(fixture.app()) as origin:

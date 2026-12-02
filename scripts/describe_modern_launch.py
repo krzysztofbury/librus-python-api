@@ -50,7 +50,7 @@ def describe_modern_launch(
         installed_handoff_pattern_matches=MODERN_HANDOFF_PATTERN.fullmatch(parsed.path)
         is not None,
     )
-    # Namespace observations are diagnostic facts, not an origin/path allowlist.
+    # Why: namespace observations are diagnostic facts, not an allowlist.
     parts = parsed.path.strip("/").split("/")
     report["path_field_count"] = len(parts)
     if len(parts) != 10 or re.fullmatch(r"pobierz[0-9]{1,3}", parts[0]) is None:
@@ -76,7 +76,7 @@ def _field_facts(values: list[str], login: str) -> dict[str, object]:
     terminal_paths = MODERN_TERMINAL_PATHS | {
         path.lstrip("/") for path in MODERN_TERMINAL_PATHS
     }
-    # Candidate texts are fixed public route/origin facts, never decoded secrets.
+    # Why: candidate texts are fixed public route facts, never decoded secrets.
     source_texts = {
         ENDPOINTS["modern_launch"].origin,
         ENDPOINTS["modern_launch"].path,

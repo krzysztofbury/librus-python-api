@@ -29,7 +29,7 @@ def test_only_a_release_publishes_and_it_waits_for_exact_artifact_matrix() -> No
     assert set(jobs["publish"]["needs"]) == {"build", "qualify", "qualify-windows"}
     windows = jobs["qualify-windows"]
     assert windows["needs"] == "build" and windows["runs-on"] == "${{ matrix.os }}"
-    # Both architectures, with lxml's Windows libxml2 (#121), run every test.
+    # Why: lxml's Windows libxml2 (#121) differs, so both architectures run.
     assert windows["strategy"]["matrix"] == {
         "os": ["windows-2025", "windows-11-arm"],
         "python": ["3.13", "3.14"],

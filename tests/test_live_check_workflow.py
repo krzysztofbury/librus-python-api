@@ -16,7 +16,7 @@ SECRETS = {
 
 def workflow() -> dict[str, Any]:
     text = (ROOT / ".github/workflows/live-check.yml").read_text()
-    # BaseLoader builds only strings, lists and dicts, and keeps "on" a string.
+    # Why: BaseLoader builds only strings, lists and dicts, and keeps "on" a string.
     loaded: dict[str, Any] = yaml.load(text, Loader=yaml.BaseLoader)
     return loaded
 
@@ -68,8 +68,7 @@ def test_actions_are_pinned_and_nothing_is_cached_or_uploaded() -> None:
 
 
 def test_credentialed_job_installs_only_the_checkout_wheel() -> None:
-    # The job holding live secrets never resolves a package from an index
-    # without hashes: dependencies are hash-pinned and the library is built here.
+    # Why: the job holding live secrets never installs an unhashed index package.
     data = workflow()
     assert set(data["on"]["workflow_dispatch"]["inputs"]) == {"record"}
     install = next(

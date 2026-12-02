@@ -284,8 +284,7 @@ def test_four_account_http_workload_obeys_combined_rate_and_concurrency(
             assert peak_global == active_limit
             assert peak_account == 1
             assert budget.requests_dispatched == len(timestamps) == 12
-            # Check the token-bucket envelope over every observed subinterval.
-            # 20ms tolerance accounts for loopback connection/event-loop jitter.
+            # Why: 20 ms absorbs loopback and event-loop jitter.
             for start in range(len(timestamps)):
                 for end in range(start, len(timestamps)):
                     count = end - start + 1
@@ -300,7 +299,7 @@ def test_four_account_http_workload_obeys_combined_rate_and_concurrency(
 def test_default_rate_bucket_is_shared_bounded_and_refills(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Freeze only the scheduler's token clock, not asyncio's deadline clock.
+    # Why: freeze the token clock only; asyncio deadlines need real time.
     now = 0.0
     monkeypatch.setattr(
         "librus_python_api.scheduler.time", SimpleNamespace(monotonic=lambda: now)
@@ -313,8 +312,7 @@ def test_default_rate_bucket_is_shared_bounded_and_refills(
         async def action(account: str) -> None:
             calls.append(account)
 
-        # Zero queues make exhausted-token rejection observable without timing
-        # assertions; rate and burst remain the shipped defaults.
+        # Why: zero queues show token rejection without timing assertions.
         limits = SchedulerLimits(queued_requests=0, queued_requests_per_account=0)
         async with RequestScheduler(("a", "b"), limits=limits) as scheduler:
             budget = RequestBudget(max_requests=64)
@@ -357,11 +355,7 @@ def test_shared_pause_resumes_without_accumulated_burst() -> None:
                 scheduler.run("a", budget, action),
                 scheduler.run("b", budget, action),
             )
-            # Tokens are granted at pause + 1/rate (0.06) and 0.02 later (0.08).
-            # Measure both from the start: a first action that starts late on a
-            # loaded runner shortens the gap between the two (12 ms on macOS),
-            # though the scheduler spaced them correctly. A burst after the
-            # pause would start the second at about 0.06.
+            # Why: a late first action on a loaded runner shortens the gap between them.
             assert timestamps[0] - started >= 0.05
             assert timestamps[1] - started >= 0.075
 
@@ -390,8 +384,7 @@ def test_delayed_pause_timer_cannot_release_a_queued_burst() -> None:
                 for key in ("a", "b", "c")
             ]
             await asyncio.sleep(0)
-            # Delay the resume timer beyond several refill intervals. Backlogged
-            # accounts must still resume gradually when the loop becomes free.
+            # Why: backlogged accounts must resume gradually after a delayed timer.
             time.sleep(0.08)  # noqa: ASYNC251 - intentional timer-delay fixture
             await asyncio.gather(*tasks)
             assert timestamps[1] - timestamps[0] >= 0.015
@@ -414,8 +407,7 @@ def test_cancellation_before_rate_grant_cannot_break_next_admission() -> None:
             scheduler.pause_for(0.01)
             canceled = asyncio.create_task(scheduler.run("b", budget, action))
             await asyncio.sleep(0)
-            # Simulate a temporarily busy loop: the rate timer is due, but the
-            # canceled waiter has not resumed its cleanup when the next call runs.
+            # Why: the rate timer is due before the canceled waiter has cleaned up.
             time.sleep(0.02)  # noqa: ASYNC251 - intentional busy-loop race fixture
             canceled.cancel()
             await scheduler.run("c", budget, action)

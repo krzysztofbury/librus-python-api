@@ -122,14 +122,13 @@ def test_partial_range_is_neither_returned_nor_cached(
                 assert len(fixture.forms) == (1 if mode == "budget" else 2)
                 fixture.conflict = fixture.fail_second = False
                 if mode == "expiry":
-                    # Existing expiry cooldown must prevent a replay and must
-                    # not be bypassed by a partially cached range.
+                    # Why: a partially cached range must not bypass the expiry cooldown.
                     with pytest.raises(SessionExpiredError):
                         await client.homework_range(selection, max_age_seconds=60)
                     assert len(fixture.forms) == 2
                     return
                 if mode == "items":
-                    # Same key must still fail: a partial cache would return success.
+                    # Why: a partial cache would turn the failure into success.
                     with pytest.raises(LimitError):
                         await client.homework_range(selection, max_age_seconds=60)
                 else:

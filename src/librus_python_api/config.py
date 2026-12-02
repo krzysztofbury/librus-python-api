@@ -101,8 +101,7 @@ class Endpoint:
             raise LibrusError(ErrorKind.INVALID_INPUT)
 
 
-# Future login, JSON, messaging, and HTML routes all belong in this catalogue.
-# Contract checks compare every method/path against the versioned OpenAPI YAML.
+# Why: contract checks compare every route here against the versioned OpenAPI YAML.
 UPSTREAM_ORIGINS = MappingProxyType(
     {
         "synergia": "https://synergia.librus.pl",
@@ -392,8 +391,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 False,
                 Evidence.SYNTHETIC_ONLY,
             ),
-            # Accepted only as a redirect target during login. Never requested
-            # directly: it answers parent logins with 403.
+            # Why: a login redirect target only; parents get 403 if it is requested.
             Endpoint(
                 "login_student_landing",
                 "GET",
@@ -442,9 +440,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 True,
                 Evidence.INDEPENDENTLY_OBSERVED,
             ),
-            # Gateway reads behind the grades page's new-schema descriptive
-            # table. Routes and field names come from public client code and the
-            # official page script; one authorized read parsed four records.
+            # Why: descriptive-grade reads, routes taken from public clients' code.
             Endpoint(
                 "descriptive_token_info",
                 "GET",
@@ -461,8 +457,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 True,
                 Evidence.SOURCE_INFORMED,
             ),
-            # A read sent as POST with the fixed JSON body `{}`; it is never
-            # replayed, although it changes nothing that is known.
+            # Why: a POST read with body `{}`, never replayed though no effect is known.
             Endpoint(
                 "descriptive_partial_grades",
                 "POST",
@@ -511,9 +506,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 True,
                 Evidence.INDEPENDENTLY_OBSERVED,
             ),
-            # The e-Justifications list as the page shows it unfiltered. Both
-            # parent logins got it, both student logins the "Brak dostępu"
-            # page (2026-11-13). The filter form's POST is not used.
+            # Why: only parent logins get the list; students get "Brak dostępu".
             Endpoint(
                 "justifications",
                 "GET",
@@ -546,9 +539,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 True,
                 Evidence.INDEPENDENTLY_OBSERVED,
             ),
-            # Read only when a record's type is outside ATTENDANCE_TYPE_KINDS.
-            # Shape from public client sources and a public sample (custom
-            # types name their standard type); not yet seen on an owner login.
+            # Why: shape from public client code and a public sample, not a live login.
             Endpoint(
                 "attendance_types",
                 "GET",
@@ -629,8 +620,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
                 False,
                 Evidence.SOURCE_INFORMED,
             ),
-            # Internal ordinary-read discovery only. No public note capability is
-            # enabled until independently observed populated semantics exist.
+            # Why: discovery only; no note feature until populated notes are observed.
             Endpoint(
                 "behaviour_notes_probe",
                 "GET",
@@ -706,7 +696,7 @@ ENDPOINTS: Mapping[str, Endpoint] = MappingProxyType(
         )
     }
 )
-# Semantic HTML labels are configuration, not positional parser assumptions.
+# Why: semantic labels, not column positions, identify profile fields.
 PROFILE_LABELS = MappingProxyType(
     {
         "Uczeń": "name",
@@ -719,24 +709,17 @@ PROFILE_LABELS = MappingProxyType(
         "Szkoła": "school",
     }
 )
-# Rows the information page lists for the login's own user after the
-# student's rows (observed); never read, named by failure diagnostics.
+# Why: owner rows follow the student's; never read, only named by diagnostics.
 PROFILE_OWNER_LABELS = ("Imię i nazwisko użytkownika", "Login", "Hasło")
-# The page header shows the lucky number as `span.luckyNumber > b` (observed
-# 2026-10-29). "?" there is reported where no number is drawn, for a school
-# without lucky numbers and possibly on days without a draw; neither it nor
-# an empty marker has been observed.
+# Why: Librus shows "?" when no number is drawn; neither "?" nor empty was seen.
 PROFILE_LUCKY_NUMBER_CLASS = "luckyNumber"
-# For a session it no longer knows, Synergia answers every page read with 200
-# and a page whose only heading is "Brak dostępu" (`h2.inside`), without the
-# signed-in menu, not with a login redirect (observed 2026-10-29). A signed-in
-# user's timetable page has no menu either, so the heading is required too.
+# Why: Synergia answers a forgotten session with 200 and no menu, not a redirect.
 LOGGED_IN_PAGE_MARKER = "graphic-menu"
+# Why: the timetable page lacks the menu too, so the heading is also required.
 LOGGED_OUT_HEADING = "Brak dostępu"
 PROFILE_LUCKY_NUMBER_DISABLED = "?"
 
-# HTML summary headers omit the two leading body cells: expander and subject.
-# These labels/layout rules are source-informed requirements, not live evidence.
+# Why: headers skip the expander and subject cells; labels are source-informed.
 GRADE_SUMMARY_HEADERS = MappingProxyType(
     {
         "Ocena śródroczna z pierwszego okresu": "midterm",
@@ -749,24 +732,14 @@ GRADE_MAX_COLUMNS = 64
 GRADE_MAX_SUBJECTS = 128
 GRADE_MAX_VALUE_LENGTH = 1024
 GRADE_MERGED_SUBJECTS = frozenset({"Zachowanie"})
-# Cell spans of the behaviour row reported in #189 (2026-11-21): the last cell
-# covers the annual average, the annual grade and one column the header lacks.
+# Why: #189's behaviour row; the last cell spans both annual columns and one extra.
 GRADE_BEHAVIOUR_OVERFLOW_SPANS = (1, 1, 2, 1, 2, 1, 3)
 GRADE_INLINE_DETAIL_LABEL = "Ocena"
-# Tooltip fields whose free text may continue on unlabelled lines. A teacher's
-# multi-line grade comment was observed on 2026-10-27. A formative mirror's
-# assessment text after `Ocena` also spans lines (2026-11-08, markup.py).
-# In a descriptive grade the skill after `Umiejętność` wrapped onto a line of
-# its own (librus-mcp#136); its sibling `Obszar oceniania` is the same kind of
-# curriculum text and continues the same way.
+# Why: teacher comments and curriculum text wrap onto unlabelled lines (#136).
 TOOLTIP_MULTILINE_LABELS = frozenset({"Komentarz", "Obszar oceniania", "Umiejętność"})
-# Labels a tooltip may repeat. In the week view a correction listed
-# `Poprawa oceny` twice, both naming the same original grade, the first ending
-# in a comma; the all view showed it once (2026-11-08). The tooltip is no
-# record of which grades were corrected: correction brackets are.
+# Why: the week view repeats `Poprawa oceny`; corrections come from brackets.
 TOOLTIP_REPEATABLE_LABELS = frozenset({"Poprawa oceny"})
-# Tooltip labels observed on grade, attendance and point pages. Diagnostics
-# show only these by name; any other label is masked as teacher-entered text.
+# Why: diagnostics name only these labels; others may be teacher-entered text.
 TOOLTIP_LABELS = frozenset(
     {
         "Czy wycieczka",
@@ -797,8 +770,7 @@ TOOLTIP_LABELS = frozenset(
         "Zakres od",
     }
 )
-# A point-grade ("Oceny punktowe") table marks each subject row's expander image
-# with this ID; ordinary grade rows use `przedmioty_<id>_node`.
+# Why: point-grade rows' expander IDs differ from ordinary `przedmioty_<id>_node`.
 GRADE_POINT_ROW_NODE = re.compile(r"przedmioty_OP_[0-9A-Za-z_]{1,64}_node")
 GRADE_VIEW_FIELDS = MappingProxyType(
     {
@@ -809,25 +781,18 @@ GRADE_VIEW_FIELDS = MappingProxyType(
 )
 GRADE_CURRENT_HEADER = "Oceny bieżące"
 GRADE_EMPTY_MARKERS = frozenset({"", "-", "Brak ocen"})
-# The all view wraps a corrected grade and its correction in a bare <span>
-# directly in the grade cell: its text is "[", its children are the grade
-# boxes in page order (original first) and the last box's tail is "]" (owner
-# logins, structure-only, 2026-11-08). The week view showed no brackets, even
-# with the original in the same cell. Groups of more than two are accepted.
+# Why: only the all view wraps original then correction in a bare span's [ ].
 GRADE_CORRECTION_BRACKETS = ("[", "]")
 GRADE_AVERAGE_HEADERS = MappingProxyType(
     {"Średnia ocen": 1, "Średnia ocen z drugiego okresu": 2, "Średnia roczna": 0}
 )
-# Point tables label their period results by visible text, not by title. Only
-# "Wyn.I" was observed (owner-relayed screenshot, 2026-10-27); the others
-# follow the same period naming as the ordinary I/II/R summary columns.
+# Why: only "Wyn.I" was seen; II and R follow the ordinary summary period names.
 GRADE_POINT_RESULT_HEADER = re.compile(r"Wyn\.\s?(I|II|R)")
 GRADE_POINT_RESULT_PERIODS = MappingProxyType({"I": 1, "II": 2, "R": 0})
 GRADE_MAX_RECORDS = 2048
 GRADE_MAX_METADATA_LENGTH = 8192
 GRADE_MAX_METADATA_FIELDS = 32
-# Non-blank tooltip lines. Free text may span more lines than the tooltip has
-# fields (librus-mcp#136); each line is parsed on its own, so lines stay bounded.
+# Why: free text may span more lines than fields (librus-mcp#136); lines stay bounded.
 GRADE_MAX_METADATA_LINES = 256
 GRADE_MAX_WINDOW_DAYS = 371
 GRADE_PERIOD_HEADERS = MappingProxyType(
@@ -837,17 +802,12 @@ GRADE_PERIOD_HEADERS = MappingProxyType(
         "Ocena roczna": 0,
     }
 )
-# New-schema descriptive grading: the page renders this table with empty
-# `gradesCell` semester cells, which its script fills from the gateway routes
-# above, with bare semester text, or with grade boxes and filled detail rows;
-# the last two need no gateway read.
+# Why: see docs/adr/0002-descriptive-grade-sources.md
 DESCRIPTIVE_TABLE_CLASS = "newSchemaGradesByStudentTable"
 DESCRIPTIVE_ROW_CLASS = "studentRow"
 DESCRIPTIVE_DETAILS_ROW_CLASS = "studentGradesDetailsRow"
 DESCRIPTIVE_DETAILS_CELL_CLASS = "studentGradesDetailsCell"
-# A filled detail row's table (2026-11-15, reported page, #173): these column
-# labels, then per period a heading row with one `DESCRIPTIVE_PERIOD_LABELS` cell and
-# either `detail-grades` rows or one empty-marker row.
+# Why: see docs/adr/0002-descriptive-grade-sources.md
 DESCRIPTIVE_DETAIL_COLUMNS = (
     "Ocena",
     "K",
@@ -860,8 +820,7 @@ DESCRIPTIVE_DETAIL_COLUMNS = (
 )
 DESCRIPTIVE_DETAIL_GRADE_ROW_CLASS = "detail-grades"
 DESCRIPTIVE_PERIOD_LABELS = MappingProxyType({"Okres 1": 1, "Okres 2": 2})
-# Gateway account and student identifiers are opaque strings, unlike every
-# other `{id}` route, which takes a numeric ID.
+# Why: gateway account and student IDs are opaque strings, not numeric IDs.
 DESCRIPTIVE_IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,128}")
 DESCRIPTIVE_IDENTIFIER_OPERATIONS = frozenset(
     {"descriptive_user_info", "descriptive_partial_grades"}
@@ -910,9 +869,7 @@ ATTENDANCE_SEMESTER_LABELS = MappingProxyType(
     }
 )
 ATTENDANCE_EMPTY_MARKERS = frozenset({"", "-", "Brak nieobecności"})
-# Fixed unlabelled tooltip lines Librus appends to an attendance entry, and the
-# metadata pair each becomes. Observed live on 2026-11-06 on two logins: an
-# absence excused through the e-Usprawiedliwienia module.
+# Why: Librus appends these lines to an absence excused via e-Usprawiedliwienia.
 ATTENDANCE_TOOLTIP_NOTICES = MappingProxyType(
     {
         "Usprawiedliwienie dodane za pomocą modułu e-Usprawiedliwienia": (
@@ -923,24 +880,23 @@ ATTENDANCE_TOOLTIP_NOTICES = MappingProxyType(
 )
 ATTENDANCE_MAX_RECORDS = 2048
 ATTENDANCE_MAX_WINDOW_DAYS = 371
-# Whole-school gateway collections resolve attendance metadata in two requests.
+# Why: whole-school gateway collections resolve attendance metadata in two requests.
 ATTENDANCE_MAX_LESSONS = 4096
 ATTENDANCE_MAX_SUBJECTS = 1024
 ATTENDANCE_MAX_TYPES = 1024
-# Collection recognition and detail retrieval share this central path family.
+# Why: collection recognition and detail retrieval share this path family.
 ATTENDANCE_DETAIL_PATH_PREFIX = "/przegladaj_nb/szczegoly/"
-# Recognition only: formative detail links are classified, never requested.
+# Why: recognition only; formative detail links are never requested.
 FORMATIVE_DETAIL_PATH_PREFIX = "/przegladaj_oceny/szczegoly/ksztaltujace/"
-# Recognition only: behaviour-point detail links are classified, never requested.
+# Why: recognition only; behaviour-point detail links are never requested.
 BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX = "/przegladaj_oceny/zachowanie_szczegoly/"
-# Tooltip labels of a behaviour grade symbol entry (#114, synthetic example).
+# Why: labels from #114's synthetic example.
 BEHAVIOUR_GRADE_LABELS = frozenset({"Data wystawienia", "Dodał", "Komentarz"})
-# Tooltip labels after a behaviour-point entry's unlabelled first line, as the
-# 1.6.2 synthetic entry has them; any other label fails the read (#138).
+# Why: as the 1.6.2 synthetic entry has them; any other label fails the read (#138).
 BEHAVIOUR_POINT_LABELS = frozenset(
     {"Zakres od", "Zakres do", "Data wystawienia", "Dodał", "Komentarz"}
 )
-# Recognition only: point-grade detail links are classified, never requested.
+# Why: recognition only; point-grade detail links are never requested.
 POINT_GRADE_DETAIL_PATH_PREFIX = "/przegladaj_oceny_punktowe/szczegoly/"
 # Why: a grade's stable ID (librus-mcp#88); formative links never yield one.
 GRADE_DETAIL_PATH_PREFIX = "/przegladaj_oceny/szczegoly/"
@@ -964,7 +920,7 @@ ATTENDANCE_DETAIL_MAX_FIELDS = 32
 ATTENDANCE_METADATA_CACHE_SIZE = 256
 ATTENDANCE_METADATA_TTL_SECONDS = 3600
 
-# Entries of every cached read of one account, oldest first out.
+# Why: all cached reads of one account share these entries; oldest leave first.
 ACCOUNT_RESULT_CACHE_SIZE = 64
 
 ANNOUNCEMENT_MAX_ITEMS = 256
@@ -972,8 +928,7 @@ ANNOUNCEMENT_MAX_FIELD_LENGTH = 1024
 ANNOUNCEMENT_MAX_CONTENT_LENGTH = 65536
 ANNOUNCEMENT_MAX_TOTAL_TEXT_LENGTH = 262144
 
-# School-year archive (/archiwum): labels as rendered upstream, including the
-# absence spellings. Matching is case-insensitive and exact otherwise.
+# Why: archive labels match upstream exactly, absence spellings too, in any case.
 ARCHIVE_TABLE_CLASSES = frozenset({"decorated"})
 ARCHIVE_ACHIEVEMENT_TABLE_CLASSES = frozenset({"decorated", "big", "center"})
 ARCHIVE_YEAR_PATTERN = (
@@ -1015,7 +970,7 @@ ANNOUNCEMENT_LABELS = MappingProxyType(
 ANNOUNCEMENT_EMPTY_CLASSES = frozenset(
     {"container", "border-red", "resizeable", "center"}
 )
-# "Aktualnie brak ogłoszeń" reported in #120 on two accounts.
+# Why: "Aktualnie brak ogłoszeń" was reported in #120 on two accounts.
 ANNOUNCEMENT_EMPTY_MARKERS = frozenset(
     {"brak ogłoszeń", "nie ma ogłoszeń", "aktualnie brak ogłoszeń"}
 )
@@ -1032,9 +987,7 @@ CHECKPOINT_TIMEOUT_SECONDS = 5.0
 CHECKPOINT_MAX_TIMEOUT_SECONDS = 30.0
 SCHEDULE_RESPONSE_VERSION = 1
 SCHEDULE_MAX_EVENTS = 1024
-# Every Synergia page carries the counter menu. The information page is
-# readable by student and parent logins alike; the student landing route
-# (/uczen/index) answers parent logins with 403 and is not used.
+# Why: every page has the counter menu; this one, unlike /uczen/index, serves parents.
 NOTIFICATION_COUNTS_ENDPOINT = "student_information"
 NOTIFICATION_MAX_MENU_ITEMS = 64
 NOTIFICATION_MAX_COUNT = 1000000
@@ -1056,14 +1009,13 @@ SCHOOL_MAX_TOTAL_TEXT_LENGTH = 262144
 SCHOOL_MAX_DETAIL_FIELDS = 64
 SCHOOL_MAX_FIELD_LENGTH = 1024
 SCHOOL_MAX_TOOLTIP_LENGTH = 8192
-# Tooltips carry one line per <br>; a long description can span dozens.
+# Why: tooltips carry one line per <br>; a long description can span dozens.
 SCHOOL_MAX_TOOLTIP_LINES = 256
-# Observed agenda tooltip labels. Lines after "Opis" continue the description
-# until the next label, so numbered description lines never become fields.
+# Why: lines after "Opis" continue it, so numbered lines never become fields.
 AGENDA_TOOLTIP_LABELS = frozenset({"Nauczyciel", "Opis", "Data dodania"})
 AGENDA_DESCRIPTION_LABEL = "Opis"
 HOMEWORK_MAX_COLUMNS = 32
-# Observed header labels. Date columns span two cells: a date and its weekday.
+# Why: date columns span two cells, a date and its weekday.
 HOMEWORK_COLUMNS = MappingProxyType(
     {
         "Przedmiot": "subject",
@@ -1084,13 +1036,12 @@ HOMEWORK_MARK_DONE_HANDLER = (
     r"\s*showConfirmQuestion\(\s*[0-9]{1,64}\s*,\s*[0-9]{1,64}\s*\);?\s*"
 )
 WEEKDAY_LABELS = ("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "ndz.")
-# Accepted labels per weekday (Monday first) after a civil date. Grade
-# tooltips also use the short Sunday display label.
+# Why: grade tooltips also use the short Sunday label.
 CIVIL_DATE_WEEKDAY_LABELS: tuple[tuple[str, ...], ...] = (
     *((label,) for label in WEEKDAY_LABELS[:-1]),
     (WEEKDAY_LABELS[-1], "nd."),
 )
-# Observed page-level notices shown instead of the requested content.
+# Why: Librus shows these notices instead of the requested content.
 PAGE_NOTICES = MappingProxyType(
     {
         (
@@ -1101,8 +1052,7 @@ PAGE_NOTICES = MappingProxyType(
             ErrorKind.VIEW_DISABLED
         ),
         "Wybrano nieprawidłowy zakres daty.": ErrorKind.INVALID_INPUT,
-        # Observed on the school-year archive (2026-11-20) while Synergia fills
-        # it with the previous year; the page has no archive tables until then.
+        # Why: the archive shows this while Synergia fills it with the previous year.
         (
             "Opcja chwilowo niedostępna. Aktualnie trwa proces zasilania archiwum "
             "danymi z poprzedniego roku szkolnego. Po zakończeniu procesu "
@@ -1111,14 +1061,10 @@ PAGE_NOTICES = MappingProxyType(
     }
 )
 MODULE_UNAVAILABLE_PATH = "/modul_niedostepny"
-# Distinct field and rule pairs a wire validation failure names.
+# Why: a wire validation failure lists at most this many field and rule pairs.
 WIRE_FAILURE_GROUPS = 5
 CLASS_FREE_DAYS_MAX_RECORDS = 4096
-# e-Justifications list (`/eusprawiedliwienia`, structure observed on two
-# parent logins on 2026-11-13). The list table's classes, its seven header
-# cells in page order (`td`, not `th`, in `thead`) and the status words. The
-# status words are the filter's options; `odrzucone` has not been seen on an
-# entry. A decided entry adds " (" + the deciding person's name + ")".
+# Why: the /eusprawiedliwienia list's header cells are `td` in `thead`, not `th`.
 JUSTIFICATION_TABLE_CLASSES = frozenset({"decorated", "stretch", "center"})
 JUSTIFICATION_HEADERS = (
     "Załącznik",
@@ -1129,15 +1075,13 @@ JUSTIFICATION_HEADERS = (
     "Data wysłania",
     "Status",
 )
+# Why: filter options; a decided entry adds " (name)"; `odrzucone` never seen.
 JUSTIFICATION_STATUSES = MappingProxyType(
     {"wysłane": "sent", "usprawiedliwione": "justified", "odrzucone": "rejected"}
 )
-# `Me.Account.GroupId` of the logins that may request the list: 5 on both
-# parent logins, 8 on both student logins (one school, 2026-11-13). Opening
-# the list on a student login ends its session, so any other or missing group
-# is refused before the request.
+# Why: a student login (group 8) loses its session on this list, so only 5 may ask.
 JUSTIFICATION_ACCOUNT_GROUP = 5
-# The filter form's date inputs, filled with the window the list shows.
+# Why: the filter's date inputs carry the window the list shows.
 JUSTIFICATION_WINDOW_FIELDS = ("data_od", "data_do")
 JUSTIFICATION_MAX_ITEMS = 512
 JUSTIFICATION_MAX_CONTENT_LENGTH = 8192
@@ -1148,12 +1092,11 @@ COMPLETED_LESSONS_MAX_PAGE_COUNT = 1000
 COMPLETED_LESSONS_MAX_PAGE_ITEMS = 256
 COMPLETED_LESSONS_MAX_BATCH_PAGES = 8
 COMPLETED_LESSONS_MAX_BATCH_ITEMS = 256
-# Header labels of columns some schools add to the completed-lesson table. Their
-# content is not modelled: such a column must be empty in every lesson row.
+# Why: some schools add these columns; their content must be empty in every row.
 COMPLETED_LESSONS_OPTIONAL_HEADERS = frozenset({"e-Tablica"})
 COMPLETED_LESSONS_COLUMNS = 7
 AGENDA_DETAIL_PATH_PREFIX = "/terminarz/szczegoly/"
-# Recognition only: closure details are not ordinary agenda-detail references.
+# Why: recognition only; closure details are not ordinary agenda details.
 AGENDA_CLOSURE_DETAIL_PATH_PREFIX = "/terminarz/szczegoly_wolne/"
 HOMEWORK_DETAIL_PATH_PREFIX = "/moje_zadania/podglad/"
 MESSAGE_MAX_PAGE_COUNT = 1000
@@ -1175,7 +1118,7 @@ MESSAGE_HEADER_LABELS = MappingProxyType(
     {MessageFolder.RECEIVED: "Nadawca", MessageFolder.SENT: "Adresat"}
 )
 MESSAGE_PAGE_FIELDS = frozenset({"numer_strony105", "porcjowanie_pojemnik105"})
-# Reference and attachment paths are inert data, never arbitrary fetched URLs.
+# Why: reference and attachment paths are inert data, never fetched as URLs.
 MESSAGE_REFERENCE_PREFIXES = MappingProxyType(
     {MessageFolder.RECEIVED: "/wiadomosci/1/5/", MessageFolder.SENT: "/wiadomosci/1/6/"}
 )
@@ -1312,7 +1255,7 @@ MODERN_MAILBOX_OPERATIONS = frozenset(
 MODERN_CORRESPONDENT_FILTERS = MappingProxyType(
     {MessageFolder.RECEIVED: "senderId", MessageFolder.SENT: "receiverId"}
 )
-# Filters observed in the web app for the current mailbox only.
+# Why: these filters were seen in the web app, for the current mailbox only.
 MODERN_MAILBOX_FILTERS = MappingProxyType(
     {
         "modern_messages_received": frozenset({"senderId", "unreadOnly"}),
@@ -1530,8 +1473,7 @@ def encode_modern_send(submission: ModernSendSubmission, account: str) -> bytes:
         {
             "receivers": {"schoolReceivers": recipients},
             "topic": base64.b64encode(submission.subject.encode()).decode("ascii"),
-            # The modern reader inserts decoded content as sanitized HTML.
-            # Preserve plain-text literals instead of letting tags disappear.
+            # Why: the reader renders content as HTML, so escape to keep literal tags.
             "content": base64.b64encode(
                 escape(submission.body, quote=False).encode()
             ).decode("ascii"),
@@ -1654,7 +1596,7 @@ def completed_lessons_form(start: date, end: date, page: int) -> dict[str, str]:
     }
 
 
-# Field names each view-selection POST may carry; the transport rejects others.
+# Why: the transport rejects any view-selection POST field not listed here.
 FORM_FIELDS: Mapping[str, frozenset[str]] = MappingProxyType(
     {
         "grades": frozenset(GRADE_VIEW_FIELDS.values()),
@@ -1679,7 +1621,7 @@ FORM_FIELDS: Mapping[str, frozenset[str]] = MappingProxyType(
 FORM_MAX_VALUE_LENGTH = 64
 
 
-# Source-informed stable type-ID policy, never inferred from names or symbols.
+# Why: kinds come from stable type IDs, never from names or symbols.
 ATTENDANCE_TYPE_KINDS = MappingProxyType(
     {
         "1": "absence",
@@ -1692,8 +1634,7 @@ ATTENDANCE_TYPE_KINDS = MappingProxyType(
         "2829": "training",
     }
 )
-# A school's own attendance type names one of the standard types it counts
-# as (`StandardType`); public clients map them this way (librus-mcp#136).
+# Why: a school's custom type names its StandardType; public clients map it so.
 ATTENDANCE_STANDARD_TYPE_KINDS = MappingProxyType(
     {
         "1": "absence",
@@ -1716,7 +1657,7 @@ class _ValidatedConfig(BaseModel):
             super().__init__(**data)
         except ValidationError:
             failed = True
-        # Raise outside the handler so the raw validation error is not chained.
+        # Why: raising outside the handler keeps the raw validation error unchained.
         if failed:
             raise LibrusError(ErrorKind.INVALID_INPUT)
 

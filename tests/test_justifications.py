@@ -128,7 +128,7 @@ def test_filled_attachment_cell_is_only_flagged() -> None:
         justifications_html(start="2026-11-14"),
         justifications_html(start=""),
         '<html><body><div id="graphic-menu"></div></body></html>',
-        # A second list table: which one holds the entries is unknown.
+        # Why: with a second list table, which one holds the entries is unknown.
         justifications_html().replace(
             "</body>", '<table class="decorated stretch center"></table></body>'
         ),
@@ -159,7 +159,7 @@ def test_entries_and_text_are_bounded() -> None:
     teachers = ", ".join(f"T{number}" for number in range(65))
     with pytest.raises(LimitError):
         parse_justifications(justifications_html(entry(teachers=teachers)).encode())
-    # Each entry stays under its own limit; together they pass the total.
+    # Why: each entry stays under its own limit; together they pass the total.
     rows = (entry(content="x" * 8000) for _ in range(33))
     with pytest.raises(LimitError):
         parse_justifications(justifications_html(*rows).encode())
@@ -185,7 +185,7 @@ class JustificationsFixture(SchoolFixture):
     async def justifications(self, request: web.Request) -> web.Response:
         login = self.record(request)
         if self.account_groups.get(login, self.default_account_group) != 5:
-            # Live on a student login: this page and the next are logged out.
+            # Why: live, on a student login this page and the next are logged out.
             self.logged_out[login] = 1
             return web.Response(text=LOGGED_OUT_PAGE, content_type="text/html")
         if self.logged_out_page(login):
@@ -229,7 +229,7 @@ def test_any_other_or_missing_group_is_refused_without_a_request(
         for _ in range(2):
             with pytest.raises(UnsupportedCapabilityError):
                 await client.justifications()
-        # The session the list would have ended is still the first one.
+        # Why: the session the list would have ended is still the first one.
         await client.student_information()
         assert fixture.count(LIST) == 0
         assert fixture.logins == {"student": 1}
@@ -243,7 +243,7 @@ def test_a_group_learned_by_a_new_sign_in_applies_to_that_session() -> None:
         fixture.account_groups["login"] = None
         with pytest.raises(UnsupportedCapabilityError):
             await client.justifications()
-        # The session ends upstream; the next sign-in reports the parent group.
+        # Why: the session ends upstream; the next sign-in reports the parent group.
         fixture.account_groups["login"] = 5
         fixture.logged_out["login"] = 1
         await client.student_information()
@@ -270,14 +270,12 @@ def test_a_dead_parent_session_signs_in_again_once() -> None:
 def test_a_parent_login_still_logged_out_after_sign_in_is_view_disabled(
     signed_in_first: bool,
 ) -> None:
-    # librus-mcp#136: a parent login whose school has the module off gets the
-    # logged-out page after a fresh sign-in too, and the request ends the
-    # session, so the next read must sign in again.
+    # Why: librus-mcp#136, with the module off the request ends the session.
     async def scenario(fixture: JustificationsFixture, service: Any) -> None:
         client = service.account("parent")
         if signed_in_first:
             await client.identity()
-        # One logged-out page per request to the list.
+        # Why: one logged-out page per request to the list.
         fixture.logged_out["parent"] = 2 if signed_in_first else 1
         with pytest.raises(ViewDisabledError):
             await client.justifications()

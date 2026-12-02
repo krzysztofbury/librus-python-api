@@ -73,7 +73,7 @@ def school_reference(
             closure = True
             continue
         if kind == "homework" and prefix not in action:
-            # Only the observed mark-done button is inert; anything else is new.
+            # Why: only the observed mark-done button is inert; anything else is new.
             if re.fullmatch(HOMEWORK_MARK_DONE_HANDLER, action):
                 continue
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
@@ -241,7 +241,7 @@ def _iso_date(value: str) -> date:
 
 def _dated(value: str, weekday: str) -> date:
     day = _iso_date(value)
-    # The adjacent weekday cell guards against silent column drift.
+    # Why: the adjacent weekday cell guards against silent column drift.
     if weekday != WEEKDAY_LABELS[day.weekday()]:
         raise LibrusError(ErrorKind.PARSE)
     return day
@@ -328,7 +328,7 @@ def parse_homework(body: bytes, account: str) -> tuple[HomeworkItem, ...]:
     if len(tables) > 1 or len(markers) > 1 or (tables and markers):
         raise LibrusError(ErrorKind.PARSE)
     if not tables:
-        # An unrecognized notice next to an empty marker is not a valid empty list.
+        # Why: an unknown notice next to an empty marker is not a valid empty list.
         if len(markers) != 1 or page_notices(document):
             raise LibrusError(ErrorKind.PARSE)
         return ()

@@ -110,13 +110,11 @@ def test_detail_without_list_flag_decodes_original_body_not_wrapper(
 def test_comment_and_pi_runs_without_xml_start_render_as_html_promptly(
     body: str, expected: str
 ) -> None:
-    # Any Librus user can author a body; a backtracking preamble check took
-    # seconds at this length and doubled with every repetition.
+    # Why: any user can author a body; a backtracking check once took seconds.
     started = time.perf_counter()
     encoded = base64.b64encode(body.encode()).decode()
     if body.endswith("<x") and etree.LIBXML_VERSION < (2, 14):
-        # libxml2 2.11 (lxml's Windows wheels, #121) reports a failed allocation
-        # for a start tag the body ends inside; that error is never accepted.
+        # Why: libxml2 2.11 (Windows wheels, #121) fails a start tag the body ends in.
         with pytest.raises(LibrusError) as caught:
             render_body(encoded)
         assert caught.value.kind is ErrorKind.PARSE
@@ -210,8 +208,7 @@ def test_detail_rejects_ambiguous_receipts_or_active_wrapper_without_partial_out
                     b"<!-- Fixture -->\n<Message><Content>A</Content>"
                     b"<Content>B</Content></Message>"
                 ),
-                # A comment may close at a later terminator, so this still
-                # routes to the strict XML reader rather than to HTML.
+                # Why: a comment may close at a later terminator, so XML reads it.
                 "xml_preamble_terminator": (
                     b"<!-- Fixture --> text --><Message><Content>A</Content></Message>"
                 ),

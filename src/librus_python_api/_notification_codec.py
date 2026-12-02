@@ -147,7 +147,7 @@ def canonical_notification_id(
     ):
         raise LibrusError(ErrorKind.INVALID_INPUT)
     if isinstance(value, RecentScheduleEvent):
-        # Independently specified three-field canonical identity, including data.
+        # Why: the event's canonical identity is all three fields, data included.
         canonical: Any = asdict(value)
     elif isinstance(value, ModernMessageSummary):
         canonical = [
@@ -262,7 +262,7 @@ def encode_batch(batch: NotificationBatch, maximum: int) -> bytes:
 def restore_batch(payload: bytes, maximum: int) -> NotificationBatch:
     record = load(payload, maximum)
     if type(record) is dict and "messages_backend" not in record:
-        # Existing format-3 deliveries could only contain legacy summaries.
+        # Why: format-3 deliveries before this field held only legacy summaries.
         record["messages_backend"] = MessagingBackend.LEGACY.value
     if (
         type(record) is not dict
@@ -289,7 +289,7 @@ def restore_batch(payload: bytes, maximum: int) -> NotificationBatch:
         }:
             raise LibrusError(ErrorKind.PARSE)
         value = typed(_VALUE_TYPES[entry["kind"]], item["value"])
-        # Validate union contents separately, then reconstruct the original type.
+        # Why: union contents are validated alone so the original type survives.
         parsed = typed(NotificationItem, item)
         if type(value) not in _CATEGORY_TYPES[
             parsed.category

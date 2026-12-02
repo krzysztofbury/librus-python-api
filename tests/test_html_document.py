@@ -13,9 +13,7 @@ from librus_python_api import markup
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from librus_python_api.parsers import parse_html_document
 
-# The repairs live pages need (#121), all in one fixture page: a repeated
-# attribute, a stray quote in a start tag, a tag HTML 4 does not list, a stray
-# end tag and named references without ";", in text and in a query string.
+# Why: #121, every repair live pages need, all in one fixture page.
 REPAIRED = (
     '<html><body><table class="decorated" class="other">'
     '<tr " class="line0"><td nowrap nowrap>Fixture&nbspTeacher&nbsp&nbsp;s.&nbsp12'
@@ -42,7 +40,7 @@ def test_a_page_with_browser_repairs_reads_the_same_on_every_libxml2() -> None:
 
 
 def test_a_control_character_in_a_message_body_is_no_failure() -> None:
-    # 2.11 drops each one with an error; 2.14 keeps them.
+    # Why: libxml2 2.11 drops each one with an error; 2.14 keeps them.
     document = parse_html_document(b"<p>Fixture\x0b text\x1f</p>")
     assert markup.text(next(document.iter("p"))).removesuffix("\x1f") == "Fixture text"
 
@@ -57,10 +55,10 @@ OLD_LIBXML2 = etree.LIBXML_VERSION < (2, 14)
 
 
 def test_escaped_text_is_never_decoded_as_a_bare_reference() -> None:
-    # Escaped references alone parse alike everywhere.
+    # Why: escaped references alone parse alike everywhere.
     document = parse_html_document(b"<p>?a=1&amp;para=2 &amp;not</p>")
     assert markup.text(next(document.iter("p"))) == "?a=1&para=2 &not"
-    # Next to a bare one, 2.11 cannot tell them apart once parsed, so it fails.
+    # Why: next to a bare one, 2.11 cannot tell them apart once parsed.
     body = b"<p>?a=1&amp;para=2 Fixture&nbspText</p>"
     if OLD_LIBXML2:
         with pytest.raises(LibrusError) as caught:
@@ -72,7 +70,7 @@ def test_escaped_text_is_never_decoded_as_a_bare_reference() -> None:
 
 
 def test_a_misplaced_body_tag_fails_where_libxml2_reports_it() -> None:
-    # libxml2 2.14 reports it, as before #121; only 2.11 accepts its repair.
+    # Why: libxml2 2.14 reports it, as before #121; only 2.11 accepts its repair.
     body = b"<p>Fixture</p><body>Fixture second</body>"
     if OLD_LIBXML2:
         parse_html_document(body)

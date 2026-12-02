@@ -13,8 +13,7 @@ from tests.completed_lessons_support import whiteboard_html
 from tests.http_support import profile_html
 
 LESSONS_FORM = {"data1": "2026-10-01", "data2": "2026-10-31", "numer_strony1001": "0"}
-# What LESSONS_DOM returns for whiteboard_html(): the filter table is excluded,
-# column 6 is the empty e-Tablica cell and the last row is the blank spacer.
+# Why: LESSONS_DOM output: column 6 is the empty e-Tablica cell, last a spacer.
 WHITEBOARD_VIEW: dict[str, Any] = {
     "pagination": ["Strona\xa01\xa0z\xa01\xa0\xa0\xa0Pozycje\xa01..1\xa0z\xa01"],
     "optional": [6],
@@ -47,7 +46,7 @@ def capture(directory: Path, endpoints: list[str]) -> Path:
 def test_captured_page_without_comparator_fails_and_json_reads_are_skipped(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Neither path renders anything, so no browser page is needed.
+    # Why: neither path renders anything, so no browser page is needed.
     json_only = capture(tmp_path / "json", ["identity", "gateway_attendance"])
     assert asyncio.run(check_directory(None, json_only))
     assert "not a rendered page, skipped" in capsys.readouterr().out
@@ -75,7 +74,7 @@ def test_lessons_compare_every_cell_and_the_page_count() -> None:
     assert "cells and pagination agree" in check_lessons(
         body, LESSONS_FORM, WHITEBOARD_VIEW
     )
-    # Same row count, different subject: a row-count check alone passes this.
+    # Why: same row count, different subject: a row-count check alone passes it.
     wrong_subject = copy.deepcopy(WHITEBOARD_VIEW)
     wrong_subject["rows"][0][3]["text"] = "Fixture Physics,\nTeacher Fixture"
     with pytest.raises(AssertionError, match="lesson cells"):

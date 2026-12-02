@@ -33,10 +33,7 @@ def lessons_html(page: int = 0, count: int = 1, rows: str | None = None) -> str:
     )
 
 
-# Observed layout variant (structure only, values invented): a date-filter
-# table precedes the data table, the header adds an e-Tablica column, the
-# subject cell bolds the subject before a line break, pagination appends the
-# item range, and a blank full-width row closes the body.
+# Why: a live variant adds a filter table, an e-Tablica column, a blank row.
 FILTER_TABLE = (
     '<table class="decorated filters medium center">'
     '<thead><tr><td colspan="2">&#160;</td></tr></thead><tbody><tr>'

@@ -108,7 +108,7 @@ def test_a_view_unavailable_for_now_is_a_warning_not_drift() -> None:
 
 
 def test_an_expected_slot_that_did_not_run_fails() -> None:
-    # For example, all slot 1 secrets were removed after expectations existed.
+    # Why: slot 1 secrets may be removed after expectations exist.
     expected = {0: {"grades": Expected.POPULATED}, 1: {"grades": Expected.ANY}}
     assert compare(report_of(OK_POPULATED), expected) == ["slot 1 slot: not_executed"]
 
@@ -152,7 +152,7 @@ def test_the_committed_expectations_file_is_valid() -> None:
 
 
 def test_committed_expectations_name_exactly_the_weekly_checks() -> None:
-    # Drift here would only surface live as no_expectation or not_executed.
+    # Why: drift here would only surface live as no_expectation or not_executed.
     from scripts.live_check.profiles import WEEKLY
 
     expected = load((ROOT / "contracts/live-check-expectations.json").read_text())

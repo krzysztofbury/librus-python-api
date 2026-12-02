@@ -26,18 +26,15 @@ if TYPE_CHECKING:
 
 class _StorageLimits(_ValidatedConfig):
     operations: int = Field(default=8, ge=1, le=64)
-    # Several local processes (one per agent host session) commonly share one
-    # store. Each transaction is short, but FULL synchronous commits can exceed
-    # 100 ms on slow disks, so ordinary operations wait up to one second.
+    # Why: sessions share one store; FULL sync commits can take 100+ ms on slow disks.
     busy_timeout_seconds: float = Field(default=1.0, gt=0, le=5, allow_inf_nan=False)
-    # Final saves follow upstream side effects (a dispatched send or a consumed
-    # read-once page), so they wait longer for other contexts' write locks.
+    # Why: final saves follow upstream side effects (a sent message, a read-once page).
     final_busy_timeout_seconds: float = Field(
         default=5, gt=0, le=60, allow_inf_nan=False
     )
 
 
-# Worker threads inherit the calling task's context through asyncio.to_thread.
+# Why: asyncio.to_thread copies the calling task's context into the worker thread.
 _busy_timeout_seconds: contextvars.ContextVar[float | None] = contextvars.ContextVar(
     "_busy_timeout_seconds", default=None
 )
@@ -124,7 +121,7 @@ class _SQLiteStore:
             raise asyncio.CancelledError
 
     async def _close(self) -> None:
-        # Join workflow-owned final saves before cancelling ordinary workers.
+        # Why: workflow-owned final saves end before ordinary workers are cancelled.
         for task in tuple(self._workflows):
             task.cancel()
         for task in tuple(self._workflows):
@@ -196,7 +193,7 @@ class _SQLiteStore:
             return task.result()
         except asyncio.CancelledError:
             cancelled = True
-            # Final saves remain owned even while waiting for another worker.
+            # Why: final saves stay owned even while waiting for another worker.
             if not finishing:
                 task.cancel()
             raise
@@ -223,8 +220,7 @@ class _SQLiteStore:
         raise LibrusError(ErrorKind.STORAGE)
 
     def _check_directory(self) -> None:
-        # A private immediate parent is the trust boundary. Malicious same-user
-        # filesystem writers and unsuitable network filesystems are not isolated.
+        # Why: the boundary is a private parent; same-user writers, network FS are not.
         if sys.platform == "win32":
             from librus_python_api._windows_filesystem import WindowsDirectory
 

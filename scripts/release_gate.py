@@ -32,7 +32,7 @@ def git(*args: str) -> str:
 def identity(tag: str, target: str) -> str:
     if TAG.fullmatch(tag) is None:
         raise ValueError("Invalid tag")
-    # Re-read remote refs rather than trusting a local branch or tag.
+    # Why: a local branch or tag may differ from the remote refs.
     git(
         "fetch",
         "origin",

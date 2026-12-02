@@ -40,7 +40,7 @@ def test_named_attributes_seven_days_empty_slots_and_recess(tbody: bool) -> None
 
 
 def test_substitution_notice_wrapped_in_its_tooltip_anchor_keeps_metadata() -> None:
-    # Observed: the anchor carrying the tooltip wraps the notice element.
+    # Why: observed: the anchor carrying the tooltip wraps the notice element.
     content = (
         '<a href="javascript:void(0);" title="&lt;b&gt;Data:&lt;/b&gt; 2026-10-05'
         "&lt;br&gt;&lt;b&gt;Nr lekcji:&lt;/b&gt; 2&lt;br&gt;"

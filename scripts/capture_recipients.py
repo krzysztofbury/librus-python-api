@@ -110,8 +110,7 @@ async def smoke(
         except LibrusError as error:
             if error.kind not in {ErrorKind.PARSE, ErrorKind.UNSUPPORTED_CAPABILITY}:
                 raise
-            # Preserve the other approved groups' bytes for offline diagnosis;
-            # never call authentication again or conceal failed qualification.
+            # Why: keep the other groups' bytes for diagnosis; never authenticate again.
             results[token] = {"parser_error": error.kind.value}
     return results
 

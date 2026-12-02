@@ -88,7 +88,7 @@ def test_maximum_body_parser_resources(
             ("traced_peak_bytes", peak),
         ):
             record_property(name, value)
-        # Coarse local regression thresholds, not portable latency guarantees.
+        # Why: coarse local regression thresholds, not portable latency guarantees.
         assert elapsed < 10
         assert delay < 0.25
         assert peak < 32 * 1024 * 1024

@@ -93,5 +93,5 @@ def justifications_html(
     )
 
 
-# Recorded for a login without entries; its exact markup was not captured.
+# Why: the empty-list markup was not captured, only its presence.
 EMPTY_ROW = '<tr><td colspan="7">Fixture empty list notice</td></tr>'

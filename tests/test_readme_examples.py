@@ -20,7 +20,7 @@ def test_readme_examples_use_supported_api_without_live_access(
 ) -> None:
     readme = Path(__file__).resolve().parents[1] / "README.md"
     examples = re.findall(r"```python\n(.*?)```", readme.read_text(), re.S)
-    # Strip only the standalone entry point; execute its real main in our loop.
+    # Why: strip only the entry point; run its real main in our loop.
     first = ast.parse(examples[0])
     first.body.pop()
     monkeypatch.setenv("LIBRUS_LOGIN", "fixture")

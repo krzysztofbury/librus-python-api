@@ -18,7 +18,7 @@ from scripts.capture_notification_counts import CountScope, capture
 from tests.http_support import FIXTURE_SECRET, serve
 from tests.notifications_support import NotificationsFixture, counts_html
 
-# The capture tools refuse Windows: their privacy is POSIX owner-only modes.
+# Why: capture privacy relies on POSIX owner-only modes, which Windows lacks.
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="capture tools run on Linux or macOS only"
 )
@@ -55,7 +55,7 @@ def test_count_capture_one_login_scope_and_warm_cache_never_consume_events(
                 tmp_path,
                 ConnectionSettings(synergia_origin=origin, api_origin=origin),
             )
-        # A student landing in the login chain is followed, never read for counts.
+        # Why: a student landing in the login chain is followed, never read for counts.
         assert report["status"] == "completed"
         assert report["categories"] == 6 and report["warm_cache_requests"] == 0
         assert report["logins"] == 1

@@ -110,7 +110,7 @@ def test_weekly_profile_runs_every_check_without_side_effects() -> None:
         ]
         assert bad == []
         assert slot.requests <= WEEKLY.max_requests
-    # Detail and sent-content reads used items from this run's lists.
+    # Why: detail and sent-content reads use items from this run's lists.
     for operation in (
         "grade_detail",
         "attendance_detail",
@@ -166,7 +166,7 @@ def test_a_lost_session_is_never_repaired_by_logging_in_again(
     profile: Profile,
 ) -> None:
     fixture = WeeklyFixture()
-    # The counter page redirects to login, as after an upstream logout.
+    # Why: the counter page redirects to login, as after an upstream logout.
     fixture.failures["student_information"] = [302]
     report = run_fixture(profile, fixture, ("student",))
     assert fixture.logins == {"student": 1}
