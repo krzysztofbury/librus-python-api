@@ -354,7 +354,11 @@ the mark, category, dates, teacher, subject, optional count flag, added-by field
 and full comment already present in the list tooltip. A correction row used
 TD/TD rather than TH/TD. No additional public field was established, so no new
 route or per-grade read is enabled. This closes that discovery question for the
-observed layout only; it does not establish every school's detail fields. The
+observed layout only; it does not establish every school's detail fields.
+Revised in 1.13.0 (#225): that grade's comment was short. A long comment is
+shortened in the tooltip and complete only on the detail page, which is now an
+on-demand read (see
+[grade detail and full comments](#grade-detail-and-full-comments-1130-225)). The
 observation card is covered in the formative section below (#26).
 
 ## Formative grades and the observation card (1.4.0)
@@ -406,8 +410,9 @@ the grade's own detail ID. All observed IDs on a page were unique.
 `NumericGrade.grade_id` and `DescriptiveGrade.grade_id` hold it; they are
 computed properties for the same identity reason as `formative_id`. The
 formative prefix is a sub-path of this one, but a formative link has a
-non-digit rest and never yields a `grade_id`. The detail page is never
-requested; it was observed earlier to add nothing beyond the tooltip.
+non-digit rest and never yields a `grade_id`. `grades()` never requests the
+detail page; `grade_detail(grade_id)` reads it on demand (1.13.0, see
+[grade detail and full comments](#grade-detail-and-full-comments-1130-225)).
 
 All view, observed layout (five groups on each login, all the same shape):
 
@@ -493,6 +498,59 @@ the grid against the table. The view semantics of the table are not
 established, so `formative` may include items outside the selected view. The
 formative detail page added only "Widoczność" (visibility) beyond the table
 and tooltip, so no detail request is enabled.
+
+## Grade detail and full comments (1.13.0, #225)
+
+Reported in #225: a grade with a long comment showed only its first 100 or so
+characters, ending in `…`, and `grades()` returned that as the whole comment.
+
+Evidence from one owner-authorized live read of a student login on 2026-12-01
+(lengths and labels only, no school text kept):
+
+- The grades list tooltip shortens `Komentarz`: of 56 comments, 9 ended in
+  `…`, all 100 to 102 characters long; the longest comment without it was 91.
+- `GET /przegladaj_oceny/szczegoly/<digits>` answered HTTP 200 (about 39 KB).
+  Its tables are classed `decorated stretch`, `stretch` and
+  `decorated medium center`. The last holds the grade, one TH label and one
+  TD value per row, in this order: `Ocena`, `Kategoria`, `Data`,
+  `Nauczyciel`, `Przedmiot`, `Licz do średniej` (its TD holds only an
+  image), `Dodał`, `Komentarz`. That `Komentarz` was 405 characters with
+  `<br>` line breaks and began with the tooltip text before the `…`.
+- Row classes were not recorded, and whether other grades show more rows (such
+  as `Waga`) is unknown.
+
+Public clients: Mati365/librus-api reads this page for a grade
+(`getGrade`, selector `.container-background table.decorated.medium.center
+tbody`); szkolny-android reads comments from the gateway `Grades/Comments`
+resource. This parser needs no `container-background` wrapper, but exactly one
+table with all three classes.
+
+Contract (`grade_detail.parse_grade_detail`, `AccountClient.grade_detail`):
+
+- On demand only. `grades()` and its records are unchanged and never request
+  the page, because grade notification identities hash every record field
+  ([ADR 0001](../docs/adr/0001-grade-comments-on-demand.md)).
+- `NumericGrade.comment_truncated` and `DescriptiveGrade.comment_truncated`
+  are computed properties: true when `comment`, right-stripped, ends with `…`
+  (U+2026) or `...`. Only the tooltip's ending marks it; a comment that
+  happens to end in an ellipsis is also flagged, and the detail read settles it.
+- `grade_detail(grade_id)` takes the digits of `grade_id` and returns
+  `GradeDetail(identity, grade_id, fields, observation)`. `fields` are the
+  rows of the one `decorated medium center` table outside THEAD/TFOOT, in page
+  order: label without a trailing colon, non-empty and unique; value as
+  rendered text with `<br>` kept as a line break, never shortened (an
+  image-only value is empty). `Ocena` is required; any other unique label is
+  kept. `GradeDetail.comment` is the `Komentarz` value, `None` when absent
+  or empty.
+- A label cell is a TH, or a TD: #40 recorded a correction row on this page
+  as TD/TD, and Mati365's `getGrade` reads the second cell of any row.
+- Zero or several matching tables, a row other than one label cell and one TD,
+  a span,
+  an empty or repeated label, or no `Ocena` is `PARSE`. More than 32 rows or
+  a value over 16384 characters is `LIMIT`.
+- The weekly live check reads one detail after `grades`, preferring a grade
+  whose comment is shortened, and fails (`detail_comment_mismatch`) when that
+  detail's comment does not begin with the tooltip text before the ellipsis.
 
 ## Point grades (1.7.0)
 
