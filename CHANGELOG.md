@@ -10,7 +10,8 @@
   handle renames these checks rely on. A database's identity now comes from
   `os.fstat`, whose 128-bit file ID is unique on ReFS where the 64-bit index
   used before is not guaranteed to be. Release qualification runs the wheel's
-  tests on NTFS and the sdist's on the runners' ReFS drive.
+  tests on NTFS and the sdist's on the runners' D: drive, which GitHub is
+  moving to ReFS; a release needs at least one Windows cell that ran on ReFS.
 
 ## 1.13.2 (2026-12-01) - Release qualification on GitHub's ReFS runner drive
 

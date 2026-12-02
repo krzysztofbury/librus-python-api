@@ -151,6 +151,9 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
   with locked/latest dependencies. lxml's Windows wheels bundle an older libxml2
   than its Linux and macOS ones (#121), so every page parser runs on it. Every
   Windows job verifies the same manifest; publishing requires all of them.
+  Before the GitHub Release, check that at least one qualify-windows cell
+  printed no `is on NTFS` warning, so the sdist ran on ReFS, and record which
+  cells did in VERIFICATION.md.
 - Only the isolated, environment-gated publishing job has `id-token: write`.
 - Post-upload verification compares public PyPI wheel/sdist hashes with the
   sealed manifest and resolves the exact version from PyPI outside the checkout.

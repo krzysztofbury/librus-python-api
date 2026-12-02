@@ -60,8 +60,10 @@ Windows installed artifact CI exercises real files, processes, claims, process
 death, raw checkpoints, replay/acknowledgement, ACLs and junction rejection on
 Python 3.13/3.14. POSIX-only symlink/chmod cases have separate NTFS counterparts;
 unsupported volume capability tests inject OS capability reports, not a fabricated
-database. The wheel runs them on the NTFS system drive and the sdist on the runners' ReFS
-D: drive, and a test fails when the volume is not the one named. Real power
+database. The wheel runs them on the NTFS system drive and the sdist in `RUNNER_TEMP` on
+the runners' D: drive, which GitHub is moving to ReFS; a test checks the volume
+is the file system the run names, and a runner still on NTFS prints a warning.
+RELEASE.md requires at least one Windows cell on ReFS before publication. Real power
 loss, storage firmware, network filesystems and FAT are not qualified by those
 runners. The Windows release
 gate must pass in addition to Linux/macOS qualification; it cannot be inferred from
