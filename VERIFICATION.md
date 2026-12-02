@@ -3,6 +3,53 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Windows qualification on ReFS runners, 1.13.2 (2026-12-01)
+
+The 1.13.1 qualify run (46725402779) failed on Windows: 183 failures and 12
+errors per affected cell, every one `UNSUPPORTED_CAPABILITY` from the NTFS
+volume check in `_windows_filesystem._path_boundary`, for state folders under
+`D:\a\_temp`. Both Windows 11 ARM64 "latest" cells failed on three attempts;
+other cells passed or passed on rerun. GitHub reformats the runners' D: drive
+with ReFS from 2026-11-30, rolling out over two to three days
+(actions/runner-images#15315, #15314), so the outcome followed which runner a
+job got. `scripts/qualify_release.py`, used by the release workflow and the
+CI Windows job, now creates its scratch root on the system drive. The library
+code is the same as 1.13.1, whose owner-authorized release and weekly live
+checks passed on all four logins.
+
+## Release live check of 1.13.0 and the bare-date justification, 1.13.1 (2026-12-01)
+
+The 1.13.0 tagged wheel passed the release profile on all four logins. The
+weekly profile (`--record`) passed everything new, including `grade_detail`
+(8 fields on each login; a shortened comment was chosen where one existed),
+but failed `justifications` with `PARSE` on both parent logins, and
+`completed_lessons` stayed `view_disabled` as before. The published 1.12.1
+failed the same way on both logins: the failure locator put it in the
+period cell of the first row (`table.decorated.stretch.center[1] > tbody[1] >
+tr.line0[1]`, a 10-character bold value), a bare `YYYY-MM-DD` where the parser
+expected a range or a date with lessons. 1.13.0 was not published; 1.13.1
+reads that shape as a one-day entry without lessons.
+
+## Full grade comments on demand, 1.13.0 (2026-12-01)
+
+The owner reported a grade comment cut off at about 100 characters (#225).
+One owner-authorized local read of a student login (11 requests; the
+transport allowed only identity, grades and one grade detail page) printed
+lengths and labels only and kept no school text:
+
+- 68 grades, 56 with a comment; 9 comments ended in `…`, all 100 to 102
+  characters. The longest without it was 91.
+- `/przegladaj_oceny/szczegoly/<id>` for one of them: HTTP 200, a
+  `decorated medium center` table of TH/TD rows (`Ocena`, `Kategoria`,
+  `Data`, `Nauczyciel`, `Przedmiot`, `Licz do średniej`, `Dodał`,
+  `Komentarz`). Its `Komentarz` was 405 characters with `<br>` breaks and
+  began with the tooltip text before the `…`.
+
+Two earlier attempts of that probe stopped on errors in the probe script
+itself; one of them had already signed in and read the grades list. The
+parser and the weekly `grade_detail` step were then built on original
+fixtures; the release live check below is their first live run.
+
 ## School-year archive rows mixing marks and text, 1.12.1 (2026-11-30)
 
 The [scheduled weekly run](https://github.com/krzysztofbury/librus-python-api/actions/runs/46469019184)

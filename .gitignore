@@ -38,8 +38,9 @@ private/
 raw-captures/
 live-artifacts/
 
-# Local documentation
-/docs/
+# Local documentation; ADRs (docs/adr/, AGENTS.md) are tracked
+/docs/*
+!/docs/adr/
 
 # Editor and OS files
 .idea/

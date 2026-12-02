@@ -49,6 +49,50 @@ def grades_html(
     <td>-</td><td>-</td></tr>{rows}</tbody></table>{extra}</body></html>"""
 
 
+GRADE_LINK = "/przegladaj_oceny/szczegoly/{}"
+# Why: Librus cuts a long tooltip comment and ends it with an ellipsis (#225).
+SHORTENED_COMMENT = "Fixture comment opening words\u2026"
+FULL_COMMENT = (
+    "Fixture comment opening words that go on<br>"
+    "past the tooltip on a second line<br>and a third."
+)
+GRADE_DETAIL_FIELDS = (
+    ("Ocena", "5"),
+    ("Kategoria", "Fixture test"),
+    ("Data", "2026-11-20 (pt.)"),
+    ("Nauczyciel", "Fixture Teacher"),
+    ("Przedmiot", "Fixture Language"),
+    ("Licz do średniej", '<img src="/images/fixture.png" alt="">'),
+    ("Dodał", "Fixture Teacher"),
+    ("Komentarz:", FULL_COMMENT),
+)
+
+
+def detail_rows(fields: tuple[tuple[str, str], ...] = GRADE_DETAIL_FIELDS) -> str:
+    """One TH label and one TD value per row; values are markup."""
+    return "".join(
+        f'<tr class="line{n % 2}"><th>{label}</th><td>{value}</td></tr>'
+        for n, (label, value) in enumerate(fields)
+    )
+
+
+def grade_detail_html(rows: str | None = None, *, tables: int = 1) -> str:
+    """A grade's detail page with the table classes observed on 2026-12-01.
+
+    The grade's fields are in the one `decorated medium center` table; the
+    page's other tables are `decorated stretch` and `stretch`.
+    """
+    if rows is None:
+        rows = detail_rows()
+    detail = f'<table class="decorated medium center"><tbody>{rows}</tbody></table>'
+    return (
+        '<!doctype html><html><body><table class="decorated stretch"><tbody>'
+        "<tr><td>Fixture menu</td></tr></tbody></table>"
+        '<div class="container-background"><table class="stretch"><tr><td>'
+        "Fixture heading</td></tr></table>" + detail * tables + "</div></body></html>"
+    )
+
+
 BEHAVIOUR_DETAIL = "/przegladaj_oceny/zachowanie_szczegoly/{}"
 
 

@@ -46,6 +46,7 @@ ALLOWED = frozenset(
         "student_information",
         "final_grades",
         "grades",
+        "grade_detail",
         "descriptive_token_info",
         "descriptive_user_info",
         "descriptive_partial_grades",
@@ -238,7 +239,22 @@ async def capture(
             "student_information", lambda: client.student_information(budget=budget)
         )
         await step("final_grades", lambda: client.final_grades(budget=budget))
-        await step("grades", lambda: client.grades(budget=budget))
+        grades = await step("grades", lambda: client.grades(budget=budget))
+        linked = [
+            grade
+            for grade in (
+                (*grades.records.numeric, *grades.records.descriptive)
+                if grades is not None
+                else ()
+            )
+            if grade.grade_id is not None
+        ]
+        if linked:
+            shortened = [grade for grade in linked if grade.comment_truncated]
+            target = (shortened or linked)[0].grade_id
+            await step(
+                "grade_detail", lambda: client.grade_detail(target, budget=budget)
+            )
         attendance = await step("attendance", lambda: client.attendance(budget=budget))
         details = [
             row.detail_id

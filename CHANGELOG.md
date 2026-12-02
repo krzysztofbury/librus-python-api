@@ -1,5 +1,61 @@
 # Changelog
 
+## Unreleased
+
+- Windows: state and download folders may be on ReFS, which Windows 11 uses
+  for a Dev Drive, as well as NTFS (#229). The volume must report persistent
+  ACLs, and every existing check applies unchanged: private protected ACLs,
+  pinned ancestors, no reparse points, one link per database. ReFS has the
+  ACLs, reparse points, hard-link counts, file IDs, byte-range locks and
+  handle renames these checks rely on. A database's identity now comes from
+  `os.fstat`, whose 128-bit file ID is unique on ReFS where the 64-bit index
+  used before is not guaranteed to be. Release qualification runs the wheel's
+  tests on NTFS and the sdist's on the runners' D: drive, which GitHub is
+  moving to ReFS; a release needs at least one Windows cell that ran on ReFS.
+
+## 1.13.2 (2026-12-01) - Release qualification on GitHub's ReFS runner drive
+
+1.13.1 was tagged but never published: its Windows qualification failed once
+GitHub began formatting the runners' D: drive with ReFS
+(actions/runner-images#15315), where `RUNNER_TEMP` lives and where the
+library, which stores state only on fixed NTFS volumes, correctly refused the
+tests' state folders. The library is unchanged from 1.13.1; release
+qualification now keeps its scratch folders on the Windows system drive.
+1.13.2 carries all of 1.13.1 and 1.13.0 below.
+
+## 1.13.1 (tagged 2026-12-01, never published) - e-Justifications listed by a bare date
+
+1.13.0 was tagged but never published: its release live check failed on
+e-Justifications, as 1.12.1 also does since 2026-12-01. 1.13.1 carries all of
+1.13.0 below plus this fix.
+
+- e-Justifications: an entry whose period is a bare `YYYY-MM-DD`, without
+  `lekcje: N`, failed the whole read with `PARSE`. Both parent logins showed
+  one on 2026-12-01. It is now a one-day entry with no lesson numbers
+  (`start == end`, `lessons == ()`). cra1zer2/Synapse also reads lessons as
+  optional.
+
+## 1.13.0 (tagged 2026-12-01, never published) - Full grade comments from the grade's detail page
+
+A minor release: one new public read; existing signatures and records are
+unchanged.
+
+- Grades: Librus shortens a long grade comment in the grades list to about 100
+  characters ending in `…`, and `grades()` returned that text as the whole
+  comment (#225). The new `AccountClient.grade_detail(grade_id)` reads the
+  grade's own detail page (`/przegladaj_oceny/szczegoly/<id>`, new route
+  `grade_detail`) and returns `GradeDetail` with its labelled fields and the
+  full `comment`, line breaks kept. It is one request per call and only when
+  called: `grades()` still never requests the page, so grade records and
+  notification identities do not change
+  ([ADR 0001](docs/adr/0001-grade-comments-on-demand.md)).
+- Grades: `NumericGrade.comment_truncated` and
+  `DescriptiveGrade.comment_truncated` (computed properties) tell which
+  comments end in `…` or `...` and so are worth a detail read.
+- Weekly live check: a new `grade_detail` step reads one grade's detail after
+  `grades`, preferring a shortened comment, and fails when the full comment
+  does not begin with the tooltip text before the ellipsis.
+
 ## 1.12.1 (2026-11-30) - School-year archive rows mixing marks and text
 
 - School-year archive: a grade row may hold three marks for one year and a

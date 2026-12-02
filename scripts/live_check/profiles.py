@@ -232,6 +232,15 @@ GRADE_REFERENCES = frozenset({"descriptive_user_info", "descriptive_partial_grad
 @check("grades", reads=GRADE_READS, references=GRADE_REFERENCES)
 async def grades(ctx: Context) -> Observed:
     records = (await ctx.client.grades(budget=ctx.budget)).records
+    linked = [
+        grade
+        for grade in (*records.numeric, *records.descriptive)
+        if getattr(grade, "grade_id", None)
+    ]
+    ctx.state["grade_detail"] = next(
+        (g for g in linked if getattr(g, "comment_truncated", False)),
+        linked[0] if linked else None,
+    )
     numeric, descriptive = len(records.numeric), len(records.descriptive)
     facts: dict[str, int | bool] = {"numeric": numeric, "descriptive": descriptive}
     facts["formative"] = len(records.formative)
@@ -241,6 +250,32 @@ async def grades(ctx: Context) -> Observed:
         if getattr(grade, "formative_id", None) is not None
     )
     return coverage_of(numeric + descriptive, **facts)
+
+
+def _words(text: str) -> str:
+    return " ".join(text.split())
+
+
+@check(
+    "grade_detail",
+    reads={"grade_detail"},
+    references={"grade_detail"},
+    requires=has("grade_detail"),
+    after="grades",
+)
+async def grade_detail(ctx: Context) -> Observed:
+    grade = ctx.state.get("grade_detail")
+    if grade is None:
+        return Observed(Coverage.EMPTY)
+    result = await ctx.client.grade_detail(grade.grade_id, budget=ctx.budget)
+    shortened = bool(grade.comment_truncated)
+    if shortened:
+        shown = grade.comment.rstrip().removesuffix("\u2026").removesuffix("...")
+        if not _words(result.comment or "").startswith(_words(shown)):
+            raise CheckFailed("detail_comment_mismatch")
+    return coverage_of(
+        len(result.fields), fields=len(result.fields), shortened=shortened
+    )
 
 
 def grade_view(view: GradeView) -> Check:
@@ -519,6 +554,7 @@ WEEKLY_READS: tuple[Check, ...] = (
     grade_view(GradeView.WEEK),
     grade_view(GradeView.LAST_LOGIN),
     grades,
+    grade_detail,
     grades_window,
     final_grades,
     school_year_archive,
@@ -543,7 +579,7 @@ WEEKLY_READS: tuple[Check, ...] = (
     modern_recipients,
     modern_sent_content,
 )
-# Measured fixture requests per login: 52. The budget leaves live headroom for
+# Measured fixture requests per login: 53. The budget leaves live headroom for
 # more attendance rows to resolve, as the design targets about 70. A login whose
 # grades page has the new-schema table with empty `gradesCell` hooks adds three
 # to five gateway reads to each of the two all-view grade checks.

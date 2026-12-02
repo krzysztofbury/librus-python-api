@@ -29,7 +29,7 @@ The selected directory and its ancestors must remain trusted and stable; this is
 not a sandbox for an attacker-controlled download destination. Hard-link/fsync/
 directory-descriptor support is required on POSIX; unsupported filesystems fail explicitly.
 
-On Windows, only fixed local NTFS volumes with persistent ACLs are accepted.
+On Windows, only fixed local NTFS or ReFS volumes with persistent ACLs are accepted.
 UNC/device/network paths and reparse points in the directory or any ancestor reject
 before streaming. The directory and its ancestors are pinned with no-delete-share
 handles. The directory requires a protected DACL with inheritable current-user

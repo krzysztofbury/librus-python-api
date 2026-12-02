@@ -23,6 +23,7 @@ type OperationName = Literal[
     "grades",
     "attendance",
     "attendance_detail",
+    "grade_detail",
     "gateway_attendance",
     "subject_frequency",
     "timetable",
@@ -1064,6 +1065,10 @@ class FinalGrades:
     observation: Observation
 
 
+def _shortened(comment: str | None) -> bool:
+    return comment is not None and comment.rstrip().endswith(("\u2026", "..."))
+
+
 @dataclass(frozen=True, slots=True)
 class NumericGrade:
     """A school grade symbol, not an invented numeric conversion.
@@ -1125,6 +1130,16 @@ class NumericGrade:
 
         return detail_id(self.href, GRADE_DETAIL_PATH_PREFIX)
 
+    @property
+    def comment_truncated(self) -> bool:
+        """Whether `comment` is a shortened tooltip comment, ending in an ellipsis.
+
+        The list tooltip cuts long comments to about 100 characters;
+        `grade_detail(grade_id)` gives the full text. Computed for the same
+        identity reason as `formative_id`.
+        """
+        return _shortened(self.comment)
+
 
 @dataclass(frozen=True, slots=True)
 class DescriptiveGrade:
@@ -1161,6 +1176,16 @@ class DescriptiveGrade:
         from librus_python_api.markup import detail_id
 
         return detail_id(self.href, GRADE_DETAIL_PATH_PREFIX)
+
+    @property
+    def comment_truncated(self) -> bool:
+        """Whether `comment` is a shortened tooltip comment, ending in an ellipsis.
+
+        The list tooltip cuts long comments to about 100 characters;
+        `grade_detail(grade_id)` gives the full text. Computed for the same
+        identity reason as `formative_id`.
+        """
+        return _shortened(self.comment)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1285,6 +1310,26 @@ class GradeWindow:
     # Each behaviour-points item with an entry in the window, with only those
     # entries and its tally; a tally without entries stays outside.
     behaviour_points: tuple[BehaviourPoints, ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class GradeDetail:
+    """One ordinary grade's own detail page: labelled fields in page order.
+
+    Read on demand only; `grades()` never requests it.
+    """
+
+    identity: Identity
+    grade_id: str = field(repr=False)
+    fields: tuple[tuple[str, str], ...] = field(repr=False)
+    observation: Observation
+
+    @property
+    def comment(self) -> str | None:
+        """The full `Komentarz` text with its line breaks; None when absent or empty."""
+        from librus_python_api.config import GRADE_DETAIL_COMMENT_LABEL
+
+        return dict(self.fields).get(GRADE_DETAIL_COMMENT_LABEL) or None
 
 
 @dataclass(frozen=True, slots=True)
