@@ -10,8 +10,13 @@ ReFS D: drive, on x64 and ARM64 cells, and passed; one x64 cell still had an
 NTFS D: drive, printed the warning and passed there. A new persistence test
 puts a byte-identical copy in the database's place between two operations and
 expects `STORAGE`; it fails with an identity of `(st_dev, st_size)`. The
-qualify run of the 1.14.0 tag records which Windows cells ran on ReFS below
-before the GitHub Release.
+qualify run of the 1.14.0 tag (46879932723) passed on every cell, but all
+eight Windows cells printed `is on NTFS`: GitHub reverted its ReFS D: drive
+that morning (actions/runner-images#15315). The ReFS evidence for 1.14.0 is
+`main` CI run 46848070380 on e80e767, whose `src/` matches the tag apart from
+`__version__`: both x64 Windows jobs (Python 3.13 and 3.14) ran the sdist's
+2492 tests on ReFS; its ARM64 job had NTFS. The release live check of the
+1.14.0 wheel passed on all four logins.
 
 ## Windows qualification on ReFS runners, 1.13.2 (2026-12-01)
 
