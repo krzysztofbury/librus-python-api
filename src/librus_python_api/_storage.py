@@ -220,7 +220,7 @@ class _SQLiteStore:
         raise LibrusError(ErrorKind.STORAGE)
 
     def _check_directory(self) -> None:
-        # Why: the boundary is a private parent; same-user writers, network FS are not.
+        # Why: a private parent is the boundary; same-user writers and NFS stay outside.
         if sys.platform == "win32":
             from librus_python_api._windows_filesystem import WindowsDirectory
 

@@ -333,7 +333,7 @@ def _read_corrections(
             subject, period, tuple(cast(str, member) for member in members)
         )
         if points:
-            # Why: a point-table bracket only repeats an ordinary-table correction.
+            # Why: point-table brackets were never seen; accept only a repeated one.
             if correction not in collection.corrections:
                 raise LibrusError(ErrorKind.PARSE)
             continue

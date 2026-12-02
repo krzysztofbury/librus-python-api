@@ -273,7 +273,7 @@ def test_a_body_that_is_no_envelope_is_named_as_the_body() -> None:
     assert failure_locator(caught.value) == "wire (body) model_type"
 
 
-# Why: each was checked to hold a count, span or position, never page text.
+# Why: each holds a count, span or position, never page text; review before adding.
 _REVIEWED_LAYOUT_BINDINGS = {
     "completed_lessons:_closing_row:width=arg",
     "completed_lessons:_optional_columns:position",

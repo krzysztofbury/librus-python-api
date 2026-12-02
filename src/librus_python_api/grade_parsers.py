@@ -198,7 +198,7 @@ def _summary(
     if len({id(cell) for cell in selected}) != len(selected):
         # Why: one merged value cannot mean two different summary fields.
         raise LibrusError(ErrorKind.PARSE)
-    # Why: a merged cell over a current-grade column holds behaviour points (#192).
+    # Why: a merged cell may be behaviour points (#192); both current columns must show.
     for cell in selected:
         if (
             current is not None

@@ -26,6 +26,9 @@ subject in the collection may have a blank name.
 - A reference Librus will not give is counted as unresolved attendance, as
   public clients do; if nothing resolves, the first failure is raised, so a
   failing route is not hidden in a cached all-unresolved result.
+- The attendance types collection shares the read and the no-cache fallback,
+  but has no per-reference lookup: when the list is unavailable, custom types
+  stay `unknown` for that call.
 
 ## Consequences
 

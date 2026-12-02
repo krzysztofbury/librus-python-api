@@ -31,7 +31,7 @@ from librus_python_api.models import (
 
 
 def decode_json(body: bytes) -> Any:
-    # Why: bound nesting before the decoder allocates; strings are not structure.
+    # Why: callers bound the bytes; nesting is bounded before the decoder allocates.
     depth = 0
     quoted = escaped = False
     for value in body:

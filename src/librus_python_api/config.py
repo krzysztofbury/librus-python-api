@@ -711,7 +711,7 @@ PROFILE_LABELS = MappingProxyType(
 )
 # Why: owner rows follow the student's; never read, only named by diagnostics.
 PROFILE_OWNER_LABELS = ("Imię i nazwisko użytkownika", "Login", "Hasło")
-# Why: Librus shows "?" when no number is drawn; neither "?" nor empty was seen.
+# Why: "?" is reported for no draw, but neither "?" nor an empty marker was seen.
 PROFILE_LUCKY_NUMBER_CLASS = "luckyNumber"
 # Why: Synergia answers a forgotten session with 200 and no menu, not a redirect.
 LOGGED_IN_PAGE_MARKER = "graphic-menu"

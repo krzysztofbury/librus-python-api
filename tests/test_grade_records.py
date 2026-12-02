@@ -375,6 +375,16 @@ def test_a_behaviour_field_never_comes_from_a_current_grades_cell(row: str) -> N
         BEHAVIOUR_TOOLTIP.replace("Data wystawienia", "Data"),
         "",
     ],
+    ids=[
+        "unknown-label",
+        "renamed-range-label",
+        "missing-first-line",
+        "label-as-first-line",
+        "no-issue-date",
+        "impossible-date",
+        "renamed-date-label",
+        "empty",
+    ],
 )
 def test_behaviour_point_entry_tooltip_fails_closed(tooltip: str) -> None:
     cell = behaviour_points(boxes=behaviour_box(tooltip=tooltip))
