@@ -153,7 +153,12 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
   Windows job verifies the same manifest; publishing requires all of them.
   Before the GitHub Release, check that at least one qualify-windows cell
   printed no `is on NTFS` warning, so the sdist ran on ReFS, and record which
-  cells did in VERIFICATION.md.
+  cells did in VERIFICATION.md. GitHub reverted its ReFS D: drive on
+  2026-12-02 (actions/runner-images#15315). While no cell gets ReFS, record
+  instead the latest CI run whose Windows jobs ran on ReFS and whose `src/`
+  matches the tag apart from `__version__`; without one, do not release a
+  change to the Windows storage code. #232 replaces this with a Dev Drive the
+  job creates itself.
 - Only the isolated, environment-gated publishing job has `id-token: write`.
 - Post-upload verification compares public PyPI wheel/sdist hashes with the
   sealed manifest and resolves the exact version from PyPI outside the checkout.
