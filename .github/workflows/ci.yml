@@ -52,7 +52,8 @@ jobs:
           uv build --no-sources
           uv run --locked python scripts/verify_artifacts.py dist
           uv run --locked twine check --strict dist/*
-          uv run --locked python scripts/qualify_release.py dist --python "$PYTHON_VERSION" --dependencies locked --refs "$RUNNER_TEMP"
+          refs=$(pwsh -NoProfile -File scripts/new_refs_drive.ps1 -Path "$RUNNER_TEMP/refs.vhdx")
+          uv run --locked python scripts/qualify_release.py dist --python "$PYTHON_VERSION" --dependencies locked --refs "$refs"
 
   quality:
     name: Quality and security

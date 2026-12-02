@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Release qualification and the CI Windows job create their own ReFS Dev
+  Drive for the sdist's tests and fail when it is not ReFS (#232). GitHub
+  reverted its ReFS D: drive on 2026-12-02, so every Windows cell had run on
+  NTFS again; the fallback evidence rule added for 1.14.0 is gone.
+
 ## 1.14.0 (2026-12-02) - ReFS state and download folders on Windows
 
 A minor release: Windows accepts one more file system; the public API and

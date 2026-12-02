@@ -13,12 +13,7 @@ def run(*args: str, cwd: Path, env: dict[str, str]) -> None:
 
 
 def scratch_parent() -> str | None:
-    """The system drive on Windows, which is NTFS.
-
-    GitHub formats the runners' D: drive, which holds RUNNER_TEMP and TEMP,
-    with ReFS from 2026-11-30 (actions/runner-images#15315); `--refs` tests
-    the sdist there instead.
-    """
+    """The system drive on Windows, which is NTFS; `--refs` tests the sdist on ReFS."""
     return os.environ.get("SystemDrive", "C:") + "\\" if os.name == "nt" else None
 
 
@@ -32,12 +27,11 @@ def qualify(
     directory: Path, python: str, dependencies: str, refs: Path | None = None
 ) -> None:
     repo = Path(__file__).resolve().parents[1]
+    if os.name == "nt" and refs is None:
+        raise SystemExit("Windows qualification needs --refs, a folder on ReFS")
     refs_filesystem = None if refs is None else filesystem(refs)
     if refs_filesystem not in (None, "REFS"):
-        # Why: GitHub's ReFS D: drive is still rolling out (runner-images#15315).
-        print(
-            f"::warning::{refs} is on {refs_filesystem}; sdist tests run there anyway"
-        )
+        raise SystemExit(f"{refs} is on {refs_filesystem}, not ReFS")
     wheels, sdists = list(directory.glob("*.whl")), list(directory.glob("*.tar.gz"))
     if len(wheels) != 1 or len(sdists) != 1:
         raise ValueError("Qualification requires one wheel and one sdist")

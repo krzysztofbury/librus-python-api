@@ -145,20 +145,16 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
   Test tooling stays locked. Latest-runtime resolution takes the newest releases
   outside the 7-day supply-chain window (`exclude-newer` in `pyproject.toml`).
 - Both archives also run the full offline suite and installed smoke on Windows
-  x64 and ARM64 (disk/persistence acceptance included: the wheel on NTFS, the sdist on the
-  runners' ReFS drive; a runner whose D: drive is still NTFS prints a warning
-  and runs the sdist there), Python 3.13/3.14,
+  x64 and ARM64 (disk/persistence acceptance included: the wheel on the NTFS
+  system drive, the sdist on a ReFS Dev Drive the job creates with
+  `scripts/new_refs_drive.ps1`; qualification fails if it is not ReFS),
+  Python 3.13/3.14,
   with locked/latest dependencies. lxml's Windows wheels bundle an older libxml2
   than its Linux and macOS ones (#121), so every page parser runs on it. Every
   Windows job verifies the same manifest; publishing requires all of them.
-  Before the GitHub Release, check that at least one qualify-windows cell
-  printed no `is on NTFS` warning, so the sdist ran on ReFS, and record which
-  cells did in VERIFICATION.md. GitHub reverted its ReFS D: drive on
-  2026-12-02 (actions/runner-images#15315). While no cell gets ReFS, record
-  instead the latest CI run whose Windows jobs ran on ReFS and whose `src/`
-  matches the tag apart from `__version__`; without one, do not release a
-  change to the Windows storage code. #232 replaces this with a Dev Drive the
-  job creates itself.
+  The Dev Drive keeps the ReFS run independent of how GitHub formats its
+  runners' D: drive, which it moved to ReFS and back in 2026-12
+  (actions/runner-images#15315).
 - Only the isolated, environment-gated publishing job has `id-token: write`.
 - Post-upload verification compares public PyPI wheel/sdist hashes with the
   sealed manifest and resolves the exact version from PyPI outside the checkout.
