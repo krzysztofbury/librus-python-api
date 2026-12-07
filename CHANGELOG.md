@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.14.1 (2026-12-07) - Dependency security update
 
+A patch release: raises the `lxml` floor for security fixes; the public API and
+records are unchanged.
+
+- Security: require `lxml>=6.2.1,<7` (was `>=6.1,<7`), picking up lxml 6.2.0
+  and 6.2.1 fixes for GHSA-59qx-3jjv-x996 and GHSA-23p9-v872-36p9 (#238), and
+  refresh `filelock` to `4.3.2` in the development lock (#237).
 - Release qualification and the CI Windows job create their own ReFS Dev
   Drive for the sdist's tests and fail when it is not ReFS (#232). GitHub
   reverted its ReFS D: drive on 2026-12-02, so every Windows cell had run on
