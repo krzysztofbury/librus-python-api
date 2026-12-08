@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- CI cancels a run only when a newer push to the same pull request arrives.
+  Every other run (pushes to `main`, manual runs) gets a concurrency group
+  of its own commit, so no commit on `main` loses its CI run to a later
+  merge. Before, a push to `main` cancelled the run of the previous commit.
 - Development and CI use uv 0.13.12 (was 0.13.5 in CI, unpinned locally).
   `pyproject.toml` sets it as `required-version`, so uv refuses to run in the
   repository under another version, and a test fails when a workflow's
