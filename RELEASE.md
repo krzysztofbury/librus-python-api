@@ -144,15 +144,18 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
 - One pair is built, sealed with SHA256, uploaded by artifact ID, and downloaded
   unchanged for every qualification job and the publisher. Tampered/extra files
   fail; the publisher does not rebuild or upload the manifest.
-- Both archives run the full offline suite and installed loopback smoke on Linux
-  and macOS, across a pairwise matrix covering Python 3.13/3.14 and both locked
-  and newest permitted runtime dependencies on each OS.
+- The installed wheel runs the full offline suite and installed loopback smoke
+  and the installed sdist runs the installed loopback smoke and the disk and
+  persistence suite on Linux and macOS, across a pairwise matrix covering
+  Python 3.13/3.14 and both locked and newest permitted runtime dependencies on
+  each OS.
   Test tooling stays locked. Latest-runtime resolution takes the newest releases
   outside the 7-day supply-chain window (`exclude-newer` in `pyproject.toml`).
-- Both archives also run the full offline suite and installed smoke on Windows
-  x64 and ARM64 (disk/persistence acceptance included: the wheel on the NTFS
-  system drive, the sdist on a ReFS Dev Drive the job creates with
-  `scripts/new_refs_drive.ps1`; qualification fails if it is not ReFS),
+- Both archives run the same checks on Windows x64 and ARM64 (disk/persistence
+  acceptance included: the wheel runs the full suite on the NTFS system drive,
+  and the sdist runs the installed loopback smoke and every disk/persistence
+  test on a ReFS Dev Drive the job creates with `scripts/new_refs_drive.ps1`;
+  qualification fails if it is not ReFS),
   across a pairwise matrix covering Python 3.13/3.14 and locked/latest
   dependencies on each architecture. lxml's Windows wheels bundle an older
   libxml2 than its Linux and macOS ones (#121), so every page parser runs on

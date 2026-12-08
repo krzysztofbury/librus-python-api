@@ -7,6 +7,26 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+# Why: wheel runs the full suite; sdist runs smoke + every disk/ReFS/persistence module.
+SDIST_DISK_TESTS = (
+    "tests/test_attachment_files.py",
+    "tests/test_attachments.py",
+    "tests/test_communication_edges.py",
+    "tests/test_modern_attachments.py",
+    "tests/test_notification_bootstrap.py",
+    "tests/test_notification_checkpoints.py",
+    "tests/test_notification_modern.py",
+    "tests/test_notification_persistence.py",
+    "tests/test_notification_persistence_faults.py",
+    "tests/test_notification_persistence_limits.py",
+    "tests/test_notification_persistence_processes.py",
+    "tests/test_notification_recovery.py",
+    "tests/test_persistence.py",
+    "tests/test_sending.py",
+    "tests/test_storage_retention.py",
+    "tests/test_windows_disk.py",
+)
+
 
 def run(*args: str, cwd: Path, env: dict[str, str]) -> None:
     subprocess.run(args, cwd=cwd, env=env, check=True)
@@ -124,13 +144,18 @@ def qualify(
                     tests["LIBRUS_TEST_FILESYSTEM"] = refs_filesystem
                 elif os.name == "nt":
                     tests["LIBRUS_TEST_FILESYSTEM"] = "NTFS"
+                targets = (
+                    [str(repo / "tests")]
+                    if artifact.suffix == ".whl"
+                    else [str(repo / path) for path in SDIST_DISK_TESTS]
+                )
                 run(
                     executable,
                     "-m",
                     "pytest",
                     "-n",
                     "auto",
-                    str(repo / "tests"),
+                    *targets,
                     "-q",
                     cwd=root,
                     env=tests,
