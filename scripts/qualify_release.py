@@ -128,6 +128,8 @@ def qualify(
                     executable,
                     "-m",
                     "pytest",
+                    "-n",
+                    "auto",
                     str(repo / "tests"),
                     "-q",
                     cwd=root,

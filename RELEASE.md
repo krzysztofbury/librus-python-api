@@ -76,9 +76,9 @@ weekly live check below never publishes and is not a release gate.
 
 ## Procedure
 
-`librus-mcp` follows the same steps in its `DISTRIBUTION.md`, without step 3.
-When a release of both is needed, publish this library first, then pin it in
-`librus-mcp`.
+`librus-mcp` follows the same steps in its `DISTRIBUTION.md`, without the
+optional manual tag-qualification run in step 3. When a release of both is
+needed, publish this library first, then pin it in `librus-mcp`.
 
 1. Merge the release preparation PR after CI passes on its exact head and on
    `main`. Release scripts and `workflow.yaml` must be present in both `main` and
@@ -91,8 +91,12 @@ When a release of both is needed, publish this library first, then pin it in
    and close the unsigned PR in its favour.
 2. Create an annotated immutable tag at the intended merged commit. Push it and
    confirm the remote tag points to that commit. Never replace an uploaded tag.
-3. Run **Qualify and publish library** from **main** for that tag. It never
-   publishes. All checks must pass, including the macOS and Windows gates.
+3. Optional (for release candidates, workflow/packaging changes, or
+   platform-risky changes): run **Qualify and publish library** from **main**
+   for that tag (`workflow_dispatch`). It never publishes. For ordinary
+   releases whose PR/`main` CI already passed, proceed to step 4; step 5's
+   `release` run still executes the full sealed qualification matrix before
+   `publish` can be approved.
 4. Run the read-only live check, which a release request from the owner covers.
    Nothing is published until it passes. Build the
    tagged source's wheel, install it into a fresh environment outside the
@@ -141,17 +145,19 @@ gh release create v1.0.0 --verify-tag --title "1.0.0 - Summary" --notes-file FIL
   unchanged for every qualification job and the publisher. Tampered/extra files
   fail; the publisher does not rebuild or upload the manifest.
 - Both archives run the full offline suite and installed loopback smoke on Linux
-  and macOS, Python 3.13/3.14, with locked and newest permitted runtime dependencies.
+  and macOS, across a pairwise matrix covering Python 3.13/3.14 and both locked
+  and newest permitted runtime dependencies on each OS.
   Test tooling stays locked. Latest-runtime resolution takes the newest releases
   outside the 7-day supply-chain window (`exclude-newer` in `pyproject.toml`).
 - Both archives also run the full offline suite and installed smoke on Windows
   x64 and ARM64 (disk/persistence acceptance included: the wheel on the NTFS
   system drive, the sdist on a ReFS Dev Drive the job creates with
   `scripts/new_refs_drive.ps1`; qualification fails if it is not ReFS),
-  Python 3.13/3.14,
-  with locked/latest dependencies. lxml's Windows wheels bundle an older libxml2
-  than its Linux and macOS ones (#121), so every page parser runs on it. Every
-  Windows job verifies the same manifest; publishing requires all of them.
+  across a pairwise matrix covering Python 3.13/3.14 and locked/latest
+  dependencies on each architecture. lxml's Windows wheels bundle an older
+  libxml2 than its Linux and macOS ones (#121), so every page parser runs on
+  it. Every Windows job verifies the same manifest; publishing requires all of
+  them.
   The Dev Drive keeps the ReFS run independent of how GitHub formats its
   runners' D: drive, which it moved to ReFS and back in 2026-12
   (actions/runner-images#15315).
