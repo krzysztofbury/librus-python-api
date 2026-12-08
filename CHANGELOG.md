@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Development and CI use uv 0.13.12 (was 0.13.5 in CI, unpinned locally).
+  `pyproject.toml` sets it as `required-version`, so uv refuses to run in the
+  repository under another version, and a test fails when a workflow's
+  `setup-uv` step installs a different one.
+
 ## 1.14.1 (2026-12-07) - Dependency security update
 
 A patch release: raises the `lxml` floor for security fixes; the public API and
