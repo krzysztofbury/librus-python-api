@@ -6,10 +6,10 @@
   Every other run (pushes to `main`, manual runs) gets a concurrency group
   of its own commit, so no commit on `main` loses its CI run to a later
   merge. Before, a push to `main` cancelled the run of the previous commit.
-- Development and CI use uv 0.13.12 (was 0.13.5 in CI, unpinned locally).
-  `pyproject.toml` sets it as `required-version`, so uv refuses to run in the
-  repository under another version, and a test fails when a workflow's
-  `setup-uv` step installs a different one.
+- CI pins uv 0.13.12 (was 0.13.5 in CI, unpinned locally), and
+  `pyproject.toml` sets `required-version = ">=0.13.12"` so older uv versions
+  are rejected while newer releases still sync cleanly; a test fails when a
+  workflow's `setup-uv` step drifts from that floor or drops its checksum.
 
 ## 1.14.1 (2026-12-07) - Dependency security update
 

@@ -15,11 +15,12 @@
 
 ## Setup
 
-The repository uses one uv version, set once as `required-version` under
-`[tool.uv]` in `pyproject.toml`; uv refuses to run here under any other
-version, and `tests/test_uv_pin.py` fails when a workflow's `setup-uv` step
-installs a different one. To move to a new uv, change that line and every
-`setup-uv` `version` and `checksum` together.
+The minimum uv version lives once as `required-version` under `[tool.uv]` in
+`pyproject.toml` (`>=X.Y.Z`), so older uv versions are rejected while newer uv
+releases still sync cleanly. Every workflow's `setup-uv` step pins that exact
+floor version with a checksum, and `tests/test_uv_pin.py` fails when one
+drifts. To move to a new uv, change that line and every `setup-uv` `version`
+and `checksum` together.
 
 ```sh
 uv sync --locked
