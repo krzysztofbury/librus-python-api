@@ -46,6 +46,8 @@ dev = [
 ]
 
 [tool.uv]
+# Why: one uv rewrites the lock everywhere; tests/test_uv_pin.py holds CI to it.
+required-version = "==0.13.12"
 # Supply-chain window: resolution ignores files uploaded in the last 7 days,
 # so a freshly published (possibly compromised) release never reaches the lock.
 # The lock stores only the window, so it does not change from day to day.

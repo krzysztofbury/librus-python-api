@@ -15,6 +15,12 @@
 
 ## Setup
 
+The repository uses one uv version, set once as `required-version` under
+`[tool.uv]` in `pyproject.toml`; uv refuses to run here under any other
+version, and `tests/test_uv_pin.py` fails when a workflow's `setup-uv` step
+installs a different one. To move to a new uv, change that line and every
+`setup-uv` `version` and `checksum` together.
+
 ```sh
 uv sync --locked
 uv tool install pre-commit==4.6.2
