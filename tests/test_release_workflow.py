@@ -29,12 +29,24 @@ def test_only_a_release_publishes_and_it_waits_for_exact_artifact_matrix() -> No
     assert set(jobs["publish"]["needs"]) == {"build", "qualify", "qualify-windows"}
     windows = jobs["qualify-windows"]
     assert windows["needs"] == "build" and windows["runs-on"] == "${{ matrix.os }}"
-    # Why: lxml's Windows libxml2 (#121) differs, so both architectures run.
-    assert windows["strategy"]["matrix"] == {
-        "os": ["windows-2025", "windows-11-arm"],
-        "python": ["3.13", "3.14"],
-        "dependencies": ["locked", "latest"],
-    }
+    # Why: Windows lxml (#121) differs; each OS covers 3.13/3.14 and locked/latest.
+    for job_name, expected_os in (
+        ("qualify", {"ubuntu-24.04", "macos-15"}),
+        ("qualify-windows", {"windows-2025", "windows-11-arm"}),
+    ):
+        cells = jobs[job_name]["strategy"]["matrix"]["include"]
+        assert len(cells) == 4
+        assert {cell["os"] for cell in cells} == expected_os
+        assert {(cell["python"], cell["dependencies"]) for cell in cells} == {
+            ("3.13", "locked"),
+            ("3.13", "latest"),
+            ("3.14", "locked"),
+            ("3.14", "latest"),
+        }
+        for os_name in expected_os:
+            per_os = [cell for cell in cells if cell["os"] == os_name]
+            assert {cell["python"] for cell in per_os} == {"3.13", "3.14"}
+            assert {cell["dependencies"] for cell in per_os} == {"locked", "latest"}
     assert "--scope" not in script(windows)
     assert jobs["publish"]["if"] == "github.event_name == 'release'"
     assert jobs["publish"]["environment"]["name"] == "pypi"

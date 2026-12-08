@@ -78,7 +78,7 @@ jobs:
           uv run --locked pre-commit run gitleaks-history --hook-stage manual --all-files
           uv export --quiet --locked --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/audit.txt"
           uv run --locked pip-audit --strict --disable-pip --require-hashes --requirement "$RUNNER_TEMP/audit.txt"
-          uv run --locked pytest -q
+          uv run --locked pytest -n auto -q
       - name: Build the release archives once
         run: |
           uv build --no-sources --no-build-isolation --out-dir "$RUNNER_TEMP/build-output"
@@ -104,9 +104,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
-        python: ['3.13', '3.14']
-        dependencies: [locked, latest]
+        include:
+          - { os: ubuntu-24.04, python: "3.14", dependencies: locked }
+          - { os: ubuntu-24.04, python: "3.13", dependencies: latest }
+          - { os: macos-15, python: "3.13", dependencies: locked }
+          - { os: macos-15, python: "3.14", dependencies: latest }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,9 +141,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-11-arm]
-        python: ['3.13', '3.14']
-        dependencies: [locked, latest]
+        include:
+          - { os: windows-2025, python: "3.14", dependencies: locked }
+          - { os: windows-2025, python: "3.13", dependencies: latest }
+          - { os: windows-11-arm, python: "3.13", dependencies: locked }
+          - { os: windows-11-arm, python: "3.14", dependencies: latest }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

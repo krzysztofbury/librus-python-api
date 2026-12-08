@@ -3,6 +3,19 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Dependency security update, 1.14.1 (2026-12-07)
+
+Raises the runtime floor to `lxml>=6.2.1,<7` (GHSA-59qx-3jjv-x996,
+GHSA-23p9-v872-36p9, #238) and refreshes `filelock` to `4.3.2` in the
+development lock (#237). Tag qualification run 47876331283 passed on all 17
+jobs (including all 8 Windows x64 and ARM64 ReFS Dev Drive cells, after
+`rerun-unacquired.yml` automatically retried one unacquired macOS cell). The
+owner-authorized release live check of the installed `1.14.1` wheel
+(`lxml==6.2.1`) passed on all four logins (25, 24, 25, 25 requests; 0 problems,
+0 warnings, 0 violations). Release publish run 47894443030 succeeded on all 20
+jobs (PyPI upload, `confirm`, and `attach`); wheel and sdist digests match
+`SHA256SUMS` and PyPI.
+
 ## ReFS state and download folders, 1.14.0 (2026-12-02)
 
 On #230, the sdist's full Windows suite ran in `RUNNER_TEMP` on the runners'
