@@ -36,6 +36,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Exclude workspace and temp folders from Windows Defender
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
+          } catch {
+            Write-Warning $_.Exception.Message
+          }
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.5"
@@ -85,6 +93,12 @@ jobs:
           uv run --locked ruff check .
           uv run --locked ruff format --check .
           uv run --locked mypy
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: ${{ runner.os }}-pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
 
       - name: Run repository hooks
         env:
@@ -182,8 +196,17 @@ jobs:
           assert license_files and all(metadata.locate_file(item).is_file() for item in license_files)
           print(f"Testing installed {metadata.version} from {location}")
           PY
-              "$python" -m pytest -n auto "$GITHUB_WORKSPACE/tests" \
-                --junitxml="$GITHUB_WORKSPACE/reports/$format.xml"
+              if [[ "$format" == wheel ]]; then
+                "$python" -m pytest -n auto "$GITHUB_WORKSPACE/tests" \
+                  --junitxml="$GITHUB_WORKSPACE/reports/$format.xml"
+              else
+                "$python" "$GITHUB_WORKSPACE/scripts/installed_smoke.py"
+                mapfile -t sdist_tests < <(
+                  "$python" -c "from scripts.qualify_release import SDIST_DISK_TESTS; print('\n'.join(SDIST_DISK_TESTS))"
+                )
+                "$python" -m pytest -n auto "${sdist_tests[@]/#/$GITHUB_WORKSPACE/}" \
+                  --junitxml="$GITHUB_WORKSPACE/reports/$format.xml"
+              fi
             )
           done
 
