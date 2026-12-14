@@ -257,6 +257,7 @@ def _redaction_vocabulary() -> tuple[
         *config.GRADE_SUMMARY_HEADERS,
         *config.GRADE_PERIOD_HEADERS,
         *config.GRADE_PREDICTED_PERIOD_HEADERS,
+        config.GRADE_PREDICTED_UNNAMED_PERIOD_HEADER,
         *config.GRADE_AVERAGE_HEADERS,
         *config.JUSTIFICATION_HEADERS,
     }

@@ -27,6 +27,7 @@ from librus_python_api.config import (
     GRADE_POINT_RESULT_PERIODS,
     GRADE_PREDICTED_ANNUAL_HEADER,
     GRADE_PREDICTED_PERIOD_HEADERS,
+    GRADE_PREDICTED_UNNAMED_PERIOD_HEADER,
     GRADE_PUBLICATION_DATE_LABEL,
     GRADE_PUBLICATION_PERIOD_LABELS,
     GRADE_PUBLICATION_TEACHER_LABEL,
@@ -559,17 +560,25 @@ def _period_columns(
         ):
             continue
         position = GRADE_BODY_PREFIX_COLUMNS
+        sections = 0
         for cell in cells:
-            label = _label(cell.get("title", ""), points=points)
+            if markup.text(cell) == GRADE_CURRENT_HEADER:
+                sections += 1
+            title = cell.get("title", "")
+            label = _label(title, points=points)
+            # Why: a two-line title may name the predicted period on its second line.
+            named = _label(title, points=True)
             period = GRADE_PERIOD_HEADERS.get(label)
             kind = GradeKind.ANNUAL if period == 0 else GradeKind.PERIOD
             if label == GRADE_PREDICTED_ANNUAL_HEADER:
                 period, kind = 0, GradeKind.PREDICTED_ANNUAL
-            elif label in GRADE_PREDICTED_PERIOD_HEADERS:
-                period, kind = (
-                    GRADE_PREDICTED_PERIOD_HEADERS[label],
-                    GradeKind.PREDICTED_PERIOD,
-                )
+            elif predicted := GRADE_PREDICTED_PERIOD_HEADERS.get(
+                label, GRADE_PREDICTED_PERIOD_HEADERS.get(named)
+            ):
+                period, kind = predicted, GradeKind.PREDICTED_PERIOD
+            elif label == GRADE_PREDICTED_UNNAMED_PERIOD_HEADER and sections in (1, 2):
+                # Why: each period's group opens with its current-grade column.
+                period, kind = sections, GradeKind.PREDICTED_PERIOD
             if period is not None:
                 if (period, kind) in result or markup.colspan(cell) != 1:
                     raise LibrusError(ErrorKind.PARSE)

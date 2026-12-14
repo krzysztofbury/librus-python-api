@@ -102,6 +102,43 @@ def test_dated_predicted_period_marks_preserve_their_explicit_semester(
     assert (grade.kind, grade.semester) == (GradeKind.PREDICTED_PERIOD, semester)
 
 
+def _with_predicted_column(title: str, section: int, cell: str) -> str:
+    """The fixture page with one more predicted column after a period's average."""
+    header = (
+        '<th title="Ocena śródroczna z pierwszego okresu">'
+        if section == 1
+        else '<th title="Przewidywana ocena roczna">'
+    )
+    body = "<td>4,25</td>" if section == 1 else "<td></td><td></td>"
+    return (
+        grades_html(first="")
+        .replace(header, f'<th title="{title}">(P)</th>' + header)
+        .replace(body, body + f"<td>{cell}</td>", 1)
+    )
+
+
+@pytest.mark.parametrize("section", [1, 2])
+def test_a_predicted_midterm_title_without_a_period_takes_its_group(
+    section: int,
+) -> None:
+    body = _with_predicted_column(
+        "Przewidywana ocena śródroczna", section, grade_box("4", extra="")
+    )
+    (grade,) = parse_grade_records(body.encode()).numeric
+    assert (grade.kind, grade.semester) == (GradeKind.PREDICTED_PERIOD, section)
+
+
+@pytest.mark.parametrize(("period", "semester"), [("pierwszego", 1), ("drugiego", 2)])
+def test_a_predicted_midterm_title_may_name_its_period_on_a_second_line(
+    period: str, semester: int
+) -> None:
+    title = f"Przewidywana ocena śródroczna&lt;br&gt; z {period} okresu"
+    # Why: in the first group, only the second line can make it the second period.
+    body = _with_predicted_column(title, 1, grade_box("4", extra=""))
+    (grade,) = parse_grade_records(body.encode()).numeric
+    assert (grade.kind, grade.semester) == (GradeKind.PREDICTED_PERIOD, semester)
+
+
 def test_descriptive_only_subjects_have_two_semesters_and_no_invented_average() -> None:
     records = parse_grade_records(descriptive_html().encode())
     assert not records.numeric

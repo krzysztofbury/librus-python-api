@@ -836,6 +836,8 @@ GRADE_PREDICTED_PERIOD_HEADERS = MappingProxyType(
         "Przewidywana ocena śródroczna z drugiego okresu": 2,
     }
 )
+# Why: some schools title the column without its period (librus-mcp#189).
+GRADE_PREDICTED_UNNAMED_PERIOD_HEADER = "Przewidywana ocena śródroczna"
 GRADE_PUBLICATION_DATE_LABEL = "opublikowano:"
 GRADE_PUBLICATION_TEACHER_LABEL = "nauczyciel:"
 GRADE_PUBLICATION_PERIOD_LABELS = MappingProxyType(
