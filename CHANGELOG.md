@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.14.2 (2026-12-14) - Predicted mid-year grades without a period title
+
+A patch release: one more grade-table layout reads; the public API and records
+are unchanged.
+
+- Fixed: a predicted mid-year grade no longer fails every grade read when
+  its column title does not name the period (`Przewidywana ocena
+  śródroczna`, librus-mcp#189). A title that names the period on a second
+  line is read from that line; one that names no period takes the period
+  group it sits in, after that period's `Oceny bieżące` column.
 - CI cancels a run only when a newer push to the same pull request arrives.
   Every other run (pushes to `main`, manual runs) gets a concurrency group
   of its own commit, so no commit on `main` loses its CI run to a later
