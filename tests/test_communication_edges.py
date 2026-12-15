@@ -170,6 +170,8 @@ def test_complete_receipt_local_parsing_is_bounded_and_external_cancel_still_pro
 ) -> None:
     from librus_python_api.sending import parse_send_acknowledgement
 
+    # Why: a starved CI core needs most of a second for a local login (#249).
+    bound = 1.0
     started, release = threading.Event(), threading.Event()
 
     def parse(body: bytes) -> SendStatus:
@@ -185,29 +187,33 @@ def test_complete_receipt_local_parsing_is_bounded_and_external_cancel_still_pro
             fixture.origin = origin
             async with fixture.service(
                 transport_limits=TransportLimits(
-                    request_timeout_seconds=0.05
+                    request_timeout_seconds=bound
                     if interruption == "receipt_timeout"
                     else 30,
-                    connect_timeout_seconds=0.02,
+                    connect_timeout_seconds=bound,
                 )
             ) as service:
                 client = service.account("student")
                 await client.identity()
                 attempt = prepare(client)
                 task = asyncio.create_task(
-                    attempt.execute(budget=RequestBudget(timeout_seconds=0.1))
+                    attempt.execute(budget=RequestBudget(timeout_seconds=bound))
                 )
                 try:
-                    for _ in range(200):
-                        if started.is_set():
-                            break
-                        await asyncio.sleep(0.001)
+                    started_wait = asyncio.ensure_future(
+                        asyncio.to_thread(started.wait, 10)
+                    )
+                    await asyncio.wait(
+                        (started_wait, task), return_when=asyncio.FIRST_COMPLETED
+                    )
+                    if task.done():
+                        task.result()
                     assert started.is_set()
                     if interruption == "cancel":
                         task.cancel()
                         await asyncio.sleep(0)
                     else:
-                        await asyncio.sleep(0.15)
+                        await asyncio.sleep(bound * 1.5)
                     assert not task.done()
                 finally:
                     release.set()

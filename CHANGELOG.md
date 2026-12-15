@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The bounded send-receipt test no longer times out its own setup login on a
+  loaded runner (#249).
 - `contracts/grades.md` states how a predicted mid-year column finds its
   period, including a title that names none (librus-mcp#189).
 
