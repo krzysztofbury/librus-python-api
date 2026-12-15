@@ -298,7 +298,10 @@ def parse_final_grades(body: bytes) -> tuple[SubjectGradeSummary, ...]:
         family_subjects: set[str] = set()
         for cells in _subject_rows(table, width, points=table in point_tables):
             item = _summary(cells, fields, width, current)
-            if item.subject in family_subjects:
+            # Why: librus-mcp#187 shows two behaviour rows; they are one subject.
+            if item.subject in family_subjects and (
+                item.subject not in GRADE_MERGED_SUBJECTS or table in point_tables
+            ):
                 raise LibrusError(ErrorKind.PARSE)
             family_subjects.add(item.subject)
             previous = items.get(item.subject)

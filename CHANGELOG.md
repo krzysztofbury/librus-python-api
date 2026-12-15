@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A grades page with two `Zachowanie` rows in the ordinary table reads them
+  as one behaviour subject, counting each entry once, instead of failing
+  `grades()` and `final_grades()` with `PARSE` (librus-mcp#187).
 - The bounded send-receipt test no longer times out its own setup login on a
   loaded runner (#249).
 - `contracts/grades.md` states how a predicted mid-year column finds its

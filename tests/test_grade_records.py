@@ -22,6 +22,7 @@ from librus_python_api.grade_records import parse_grade_records
 from tests.grade_records_support import (
     BEHAVIOUR_TOOLTIP,
     FORMATIVE_LINK,
+    GRADE_LINK,
     GradeRecordsFixture,
     behaviour_box,
     behaviour_grade_box,
@@ -445,6 +446,232 @@ def test_behaviour_points_shown_by_both_tables_are_one_item() -> None:
         parse_grade_records(
             grades_html(rows=behaviour_row(cell, "-"), extra=other).encode()
         )
+
+
+def _without_predicted(rows: str) -> bytes:
+    """librus-mcp#187's header: Okres 2 ends with its own midterm column."""
+    body = grades_html(rows=rows)
+    predicted = '<th title="Przewidywana ocena roczna">Predicted</th>'
+    assert body.count(predicted) == 1
+    return body.replace(
+        predicted, '<th title="Ocena śródroczna z drugiego okresu">Midterm</th>'
+    ).encode()
+
+
+def _standard_behaviour_row(
+    first: str | None = None, midterm: str = "good", last: str = "-"
+) -> str:
+    """The behaviour row of librus-mcp#187: spans 1+1+2+1+2+3, ten columns."""
+    if first is None:
+        first = behaviour_points("50", behaviour_box("+5", "11"))
+    return (
+        '<tr class="bolded line0"><td class="center micro screen-only"></td>'
+        f'<td>Zachowanie</td><td colspan="2">{first}</td>'
+        f'<td class="center">{midterm}</td><td colspan="2">-</td>'
+        f'<td class="center" colspan="3">{last}</td></tr>'
+    )
+
+
+def _plain_behaviour_row(first: str = "Brak ocen", midterm: str = "-") -> str:
+    """A ten-cell row titled Zachowanie, no merged cells."""
+    return (
+        '<tr class="line0"><td class="center micro screen-only"></td>'
+        f"<td>Zachowanie</td><td>{first}</td><td>-</td><td>{midterm}</td>"
+        "<td>Brak ocen</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>"
+    )
+
+
+HINT = (
+    '<img class="tooltip helper-icon" alt="Fixture hint" title="Fixture hint"'
+    ' src="/images/fixture-help.png">'
+)
+
+
+def _observed_subject_row(subject: str, node: str, line: int, first: str) -> str:
+    """A subject row of librus-mcp#187's masked dump and its hidden detail row.
+
+    The subject cell ends with a small flag link; each average cell holds only
+    a tooltip icon.
+    """
+    return (
+        f'<tr class="line{line}"><td class="center micro screen-only"><img'
+        f' src="/images/tree_colapsed.png" id="przedmioty_{node}_node"'
+        f' onclick="showHide.Fixture({node})"></td><td>{subject}<a'
+        ' href="javascript:void(0);" title="Fixture flag"><img'
+        ' src="/images/fixture-flag.png" border="0"></a></td>'
+        f'<td>{first}</td><td>{HINT}</td><td class="center">-</td>'
+        f'<td>Brak ocen</td><td class="center">{HINT}</td><td class="center">-</td>'
+        f'<td class="center">{HINT}</td><td class="center">-</td></tr>'
+        f'<tr class="line{line}" name="przedmioty_all" id="przedmioty_{node}"'
+        ' style="display: none;"><td colspan="14"><table class="stretch"><thead>'
+        '<tr class=""><td>Ocena</td></tr></thead><tbody><tr class="line1">'
+        "<td>Brak ocen</td></tr></tbody><tfoot><tr><td></td></tr></tfoot></table>"
+        "</td></tr>"
+    )
+
+
+def _observed_repeated_behaviour_page() -> bytes:
+    """The two Zachowanie rows of librus-mcp#187, as its masked dump shows them.
+
+    The earlier one is an ordinary subject row in alphabetical order with no
+    grades or summaries; the table ends with the standard behaviour row, whose
+    period cells are empty. The header has no predicted columns.
+    """
+    head = (
+        '<thead><tr><th class="micro screen-only" rowspan="2"><img'
+        ' src="/images/tree_colapsed.png" id="przedmioty_all_node"'
+        ' onclick="showHide.FixtureAll()"></th><td rowspan="2">Przedmiot</td>'
+        '<td colspan="3" class="colspan center"><span>Okres 1</span></td>'
+        '<td colspan="3" class="colspan center"><span>Okres 2</span></td>'
+        '<td colspan="2" class="colspan center"><span>Koniec roku</span></td></tr>'
+        '<tr><td class="no-border-top spacing">Oceny bieżące</td>'
+        '<td class="no-border-top no-border-left" title="Średnia ocen">Śr.I</td>'
+        '<td class="no-border-top" title="Ocena śródroczna z pierwszego okresu">'
+        'I</td><td class="no-border-top">Oceny bieżące</td>'
+        '<td class="no-border-top" title="Średnia ocen z drugiego okresu">Śr.II</td>'
+        '<td class="no-border-top" title="Ocena śródroczna z drugiego okresu">'
+        'II</td><td class="no-border-top" title="Średnia roczna">Śr.R</td>'
+        '<td class="no-border-top" title="Ocena roczna">R</td></tr></thead>'
+    )
+    behaviour = (
+        '<tr class="bolded line0"><td class="center micro screen-only"></td>'
+        '<td>Zachowanie</td><td colspan="2"></td><td class="center">-</td>'
+        '<td colspan="2"></td><td class="center" colspan="3">-</td></tr>'
+    )
+    rows = (
+        _observed_subject_row("Fixture Biology", "10001", 0, ORDINARY_GRADE)
+        + _observed_subject_row("Zachowanie", "10002", 1, "Brak ocen")
+        + _observed_subject_row("Fixture Zoology", "10003", 0, "Brak ocen")
+        + behaviour
+    )
+    return (
+        '<!doctype html><html><body><table class="decorated stretch">'
+        f"{head}{rows}</table></body></html>"
+    ).encode()
+
+
+ENTRY_11 = behaviour_box("+5", "11")
+ENTRY_12 = behaviour_box("-2", "12")
+ORDINARY_GRADE = grade_box("5", extra="", href=GRADE_LINK.format(1001))
+
+
+def test_the_observed_repeated_behaviour_row_is_one_subject_in_grade_records() -> None:
+    # Why: librus-mcp#187, the second Zachowanie row failed the whole read.
+    records = parse_grade_records(_observed_repeated_behaviour_page())
+    assert [(g.subject, g.raw) for g in records.numeric] == [("Fixture Biology", "5")]
+    assert records.behaviour_points == ()
+    assert [
+        (a.semester, a.value.availability, a.value.raw)
+        for a in records.averages
+        if a.subject == "Zachowanie"
+    ] == [
+        (1, Availability.AVAILABLE, ""),
+        (2, Availability.AVAILABLE, ""),
+        (0, Availability.AVAILABLE, ""),
+    ]
+
+
+def test_the_observed_repeated_behaviour_row_is_one_subject_in_final_grades() -> None:
+    summaries = parse_final_grades(_observed_repeated_behaviour_page())
+    assert [(s.subject, s.midterm.raw, s.annual.raw) for s in summaries] == [
+        ("Fixture Biology", "-", "-"),
+        ("Zachowanie", "-", "-"),
+        ("Fixture Zoology", "-", "-"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("earlier", "grades"),
+    [
+        (_plain_behaviour_row(ORDINARY_GRADE), [("Zachowanie", "5")]),
+        (_standard_behaviour_row(), []),
+    ],
+    ids=["plain-with-grade", "standard"],
+)
+def test_a_repeated_behaviour_row_is_one_subject_counted_once(
+    earlier: str, grades: list[tuple[str, str]]
+) -> None:
+    later = _standard_behaviour_row(behaviour_points("50", ENTRY_11 + ENTRY_12))
+    body = _without_predicted(earlier + later)
+    records = parse_grade_records(body)
+    assert [(g.subject, g.raw) for g in records.numeric] == [
+        ("Fixture Language", "4+"),
+        *grades,
+    ]
+    (item,) = records.behaviour_points
+    assert (item.semester, item.tally) == (1, 50)
+    assert [entry.detail_id for entry in item.entries] == ["11", "12"]
+    summaries = parse_final_grades(body)
+    assert [s.subject for s in summaries] == ["Fixture Language", "Zachowanie"]
+    assert (summaries[1].midterm.raw, summaries[1].annual.raw) == ("good", "-")
+
+
+def test_a_repeated_behaviour_row_keeps_the_assigned_average() -> None:
+    later = _standard_behaviour_row()
+    records = parse_grade_records(
+        _without_predicted(
+            _plain_behaviour_row().replace("<td>-</td>", "<td>5,00</td>", 1) + later
+        )
+    )
+    assert [
+        (a.semester, a.value.availability, a.value.raw)
+        for a in records.averages
+        if a.subject == "Zachowanie"
+    ] == [
+        (1, Availability.AVAILABLE, "5,00"),
+        (2, Availability.AVAILABLE, "-"),
+        (0, Availability.AVAILABLE, "-"),
+    ]
+
+
+def test_a_grade_shown_by_both_behaviour_rows_is_one_record() -> None:
+    body = _without_predicted(
+        _plain_behaviour_row(ORDINARY_GRADE) + _standard_behaviour_row(ORDINARY_GRADE)
+    )
+    records = parse_grade_records(body)
+    assert [g.raw for g in records.numeric if g.subject == "Zachowanie"] == ["5"]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        _standard_behaviour_row(behaviour_points("49")) + _standard_behaviour_row(),
+        _standard_behaviour_row()
+        + _standard_behaviour_row(behaviour_points("50", behaviour_box("+4", "11"))),
+        _plain_behaviour_row(ORDINARY_GRADE)
+        + _standard_behaviour_row(
+            grade_box("4", extra="", href=GRADE_LINK.format(1001))
+        ),
+        _plain_behaviour_row().replace("<td>-</td>", "<td>5,00</td>", 1)
+        + _plain_behaviour_row().replace("<td>-</td>", "<td>4,00</td>", 1),
+    ],
+    ids=["other-tally", "other-entry", "other-grade", "other-average"],
+)
+def test_repeated_behaviour_rows_that_disagree_fail(rows: str) -> None:
+    with pytest.raises(ParseError):
+        parse_grade_records(_without_predicted(rows))
+
+
+def test_repeated_behaviour_rows_with_different_summaries_fail() -> None:
+    body = _without_predicted(
+        _plain_behaviour_row(midterm="fair") + _standard_behaviour_row()
+    )
+    parse_grade_records(body)
+    with pytest.raises(ParseError):
+        parse_final_grades(body)
+
+
+def test_a_repeated_ordinary_subject_still_fails() -> None:
+    row = (
+        '<tr><td class="center micro screen-only"></td><td>Fixture Language</td>'
+        "<td>Brak ocen</td><td>-</td><td>-</td><td>Brak ocen</td><td>-</td>"
+        "<td>-</td><td>-</td><td>-</td></tr>"
+    )
+    body = _without_predicted(row)
+    with pytest.raises(ParseError):
+        parse_grade_records(body)
+    with pytest.raises(ParseError):
+        parse_final_grades(body)
 
 
 def test_behaviour_grade_symbol_entries_are_grades_with_their_category() -> None:
