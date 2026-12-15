@@ -109,8 +109,11 @@ not invented dated entries. Plain undated descriptive semester text is preserved
 as `DescriptiveGradeSummary`, excluded from dated windows. A subject can appear
 in both families; duplicate rows within a family still fail. Numeric averages are
 not overwritten or duplicated by the descriptive family's unavailable columns.
-Predicted-period labels extend the established semantic summary vocabulary in
-original synthetic fixtures; they are not independently observed live layouts.
+A predicted-period column takes its period from its title (first line, then a
+second line that names the period). A title that names no period
+(`GRADE_PREDICTED_UNNAMED_PERIOD_HEADER`, observed live in librus-mcp#189)
+takes the period group it sits in, counted by that group's `Oceny bieżące`
+column; outside the first two groups it maps to no period.
 
 The behaviour row (`GRADE_MERGED_SUBJECTS`) may hold behaviour points in its
 current-grade cells: one tooltip span whose only content is an integer (the
