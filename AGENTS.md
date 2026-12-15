@@ -55,6 +55,10 @@ client. Follow any workspace-level agent rules as well as these project rules.
   reason it exists; follow the `test-audit` skill's test proof.
 - Write Business Tests at the owning boundary. Never add a `to_delete`
   marker; a marked test goes when its issue is done.
+- A timeout under test bounds only the step it tests: `TransportLimits` also
+  bound the setup login. Reproduce a timing flake pinned to one core beside
+  busy loops (`taskset -c 0`), before and after the fix; a many-core run
+  hides it (#249).
 
 ## Comments
 
