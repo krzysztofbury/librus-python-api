@@ -197,7 +197,11 @@ def test_complete_receipt_local_parsing_is_bounded_and_external_cancel_still_pro
                 await client.identity()
                 attempt = prepare(client)
                 task = asyncio.create_task(
-                    attempt.execute(budget=RequestBudget(timeout_seconds=bound))
+                    attempt.execute(
+                        budget=RequestBudget(
+                            timeout_seconds=bound if interruption == "deadline" else 30
+                        )
+                    )
                 )
                 try:
                     started_wait = asyncio.ensure_future(
