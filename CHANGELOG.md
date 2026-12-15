@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `contracts/grades.md` states how a predicted mid-year column finds its
+  period, including a title that names none (librus-mcp#189).
+
 ## 1.14.2 (2026-12-14) - Predicted mid-year grades without a period title
 
 A patch release: one more grade-table layout reads; the public API and records
