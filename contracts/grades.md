@@ -43,7 +43,8 @@ is replaced by arithmetic on grade symbols.
   whose header does not name both periods' current-grade columns cannot be
   checked and fails (#192). Grade records read only the subject from such a
   row and still parse. Unsupported rowspans, short/long rows, duplicate
-  labels, and ambiguous tables fail explicitly.
+  labels, and ambiguous tables fail explicitly. The one exception is a
+  repeated behaviour row (librus-mcp#187), described below.
 - Nested expanded-detail wrappers and the narrow inline `Ocena` label variant
   do not become subjects. Unexpected content in a nested subject row is rejected.
 - An empty single-cell, full-width spacer is ignored; nonempty or incorrectly
@@ -107,8 +108,9 @@ Dated period/annual columns produce records with explicit kinds and metadata.
 Predicted period and annual columns use their own kinds. Undated final values remain summaries,
 not invented dated entries. Plain undated descriptive semester text is preserved
 as `DescriptiveGradeSummary`, excluded from dated windows. A subject can appear
-in both families; duplicate rows within a family still fail. Numeric averages are
-not overwritten or duplicated by the descriptive family's unavailable columns.
+in both families; duplicate rows within a family still fail, except the
+behaviour row (`GRADE_MERGED_SUBJECTS`) in the ordinary table, see below.
+Numeric averages are not overwritten or duplicated by the descriptive family's unavailable columns.
 A predicted-period column takes its period from its title (first line, then a
 second line that names the period). A title that names no period
 (`GRADE_PREDICTED_UNNAMED_PERIOD_HEADER`, observed live in librus-mcp#189)
@@ -169,6 +171,23 @@ entry's range labels, such a box in a descriptive row (which has no category)
 or anywhere but the behaviour row fails. An unlabelled first line in any other
 tooltip still fails.
 The layout comes from the reporter's synthetic example, not an observed page.
+
+A repeated behaviour row (librus-mcp#187): one tester's ordinary table has two
+rows whose subject is `Zachowanie`; the later one is the standard behaviour
+row (spans 1, 1, 2, 1, 2, 3), and the earlier one's shape is not yet known.
+Rows of a `GRADE_MERGED_SUBJECTS` subject in the one ordinary table are one
+subject, in `grades()` and `final_grades()` alike. Every row is read. A grade
+whose detail link an earlier row already gave counts once; a different grade
+under the same link fails. Behaviour points for a period with the same tally
+are one item, adding only entries whose detail ID is new; a different tally,
+or a different entry under a known ID, fails. Averages and the midterm,
+predicted and annual values combine as values shown by both tables do: an
+assigned value fills an unassigned one, equal values are one, two different
+assigned values fail. Linkless entries carry no identity and are kept from
+every row. Any other repeated subject, and a repeated row in the point table,
+still fails. The fixtures cover an earlier ten-cell row (with grades or
+empty), the seven-cell row of #189 and a second standard row;
+which one the tester's page has awaits the masked structure.
 
 Missing metadata remains `None`. Raw school averages have explicit column
 availability; empty/unassigned values do not become zero. Numeric weights require

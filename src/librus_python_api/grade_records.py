@@ -42,6 +42,7 @@ from librus_python_api.grade_parsers import (
     _subject_rows,
     _summary,
     is_point_table,
+    merge_value,
     point_layout,
     title_label,
 )
@@ -381,6 +382,7 @@ def _behaviour_points(
     collection: _Collection,
     *,
     points: bool = False,
+    repeated: bool = False,
 ) -> bool:
     """Read a behaviour-points cell into `collection.behaviour`; not grades.
 
@@ -391,7 +393,9 @@ def _behaviour_points(
     is one item, a different one for the same period fails, and only an item
     that is appended counts toward `GRADE_MAX_RECORDS`. A cell spanning both
     periods (`period` None) holds no entries and is validated, not recorded:
-    its period would be a guess.
+    its period would be a guess. A `repeated` behaviour row of the same table
+    adds the entries whose detail ID is new to an item with the same tally; a
+    different tally or a different entry under a known ID fails.
     """
     tallies = [
         node
@@ -413,9 +417,14 @@ def _behaviour_points(
     ):
         raise LibrusError(ErrorKind.PARSE)
     same = [known for known in collection.behaviour if known.semester == period]
-    if same and not points:
+    if same and not (points or repeated):
         raise LibrusError(ErrorKind.PARSE)
+    merging = bool(same) and repeated and not points
+    if merging and same[0].tally != int(tally):
+        raise LibrusError(ErrorKind.PARSE)
+    known = {entry.detail_id: entry for entry in same[0].entries} if merging else {}
     entries = []
+    added = 0
     for box in boxes:
         anchors = [node for node in box if isinstance(node.tag, str)]
         if (
@@ -425,8 +434,16 @@ def _behaviour_points(
             or len(anchors[0])
         ):
             raise LibrusError(ErrorKind.PARSE)
-        entries.append(_behaviour_point_entry(anchors[0]))
-        if not same:
+        entry = _behaviour_point_entry(anchors[0])
+        entries.append(entry)
+        if merging:
+            if entry.detail_id in known:
+                if known[entry.detail_id] != entry:
+                    raise LibrusError(ErrorKind.PARSE)
+            else:
+                added += 1
+                collection.check_size(added)
+        elif not same:
             collection.check_size(len(entries))
         elif len(entries) > len(same[0].entries):
             raise LibrusError(ErrorKind.PARSE)
@@ -434,6 +451,11 @@ def _behaviour_points(
         item = BehaviourPoints(period, int(tally), tuple(entries))
         if not same:
             collection.behaviour.append(item)
+        elif merging:
+            new = tuple(entry for entry in entries if entry.detail_id not in known)
+            collection.behaviour[collection.behaviour.index(same[0])] = BehaviourPoints(
+                period, same[0].tally, same[0].entries + new
+            )
         elif same != [item]:
             raise LibrusError(ErrorKind.PARSE)
     collection.consumed.update(boxes)
@@ -450,7 +472,14 @@ def _entries(
     descriptive: bool = False,
     require_empty_marker: bool = True,
     points: bool = False,
+    read: dict[str, NumericGrade] | None = None,
 ) -> None:
+    """Read a grade cell's entries into `collection`.
+
+    `read` maps the detail links of grades already read for a repeated
+    behaviour row: an equal grade under a known link counts once, a different
+    one fails.
+    """
     boxes = _boxes(cell)
     groups = _brackets(cell, boxes) if boxes else []
     ids: dict[html.HtmlElement, str | None] = {}
@@ -516,7 +545,15 @@ def _entries(
                 )
                 ids[box] = collection.descriptive[-1].grade_id
             else:
-                collection.numeric.append(record)
+                shown = (
+                    None
+                    if read is None or record.href is None
+                    else read.get(record.href)
+                )
+                if shown is None:
+                    collection.numeric.append(record)
+                elif shown != record:
+                    raise LibrusError(ErrorKind.PARSE)
                 ids[box] = record.grade_id
         else:
             collection.descriptive.append(
@@ -611,7 +648,23 @@ def _read_numeric_table(
             continue
         else:
             subject = _summary(cells, fields, width).subject
+        # Why: librus-mcp#187 shows two behaviour rows; they are one subject.
+        repeated = (
+            not points
+            and subject in GRADE_MERGED_SUBJECTS
+            and (False, subject) in collection.subjects
+        )
+        if not points and not repeated:
             collection.subject(subject)
+        read = (
+            {
+                record.href: record
+                for record in collection.numeric
+                if record.subject == subject and record.href is not None
+            }
+            if repeated
+            else None
+        )
         columns = [cell for cell in cells for _ in range(markup.colspan(cell))]
         for period in (1, 2, 0):
             index = means.get(period)
@@ -622,7 +675,17 @@ def _read_numeric_table(
                     Availability.AVAILABLE, markup.text(columns[index])
                 )
             )
-            averages.append(SchoolAverage(subject, period, value))
+            if repeated:
+                place, earlier = next(
+                    (place, average)
+                    for place, average in enumerate(averages)
+                    if (average.subject, average.semester) == (subject, period)
+                )
+                averages[place] = SchoolAverage(
+                    subject, period, merge_value(earlier.value, value)
+                )
+            else:
+                averages.append(SchoolAverage(subject, period, value))
         spanning = columns[current[0]] is columns[current[1]]
         if spanning and _boxes(columns[current[0]]):
             raise LibrusError(ErrorKind.PARSE)
@@ -636,6 +699,7 @@ def _read_numeric_table(
                         None if spanning else cast(Literal[1, 2], period),
                         collection,
                         points=points,
+                        repeated=repeated,
                     )
                 ):
                     start = len(collection.numeric)
@@ -645,6 +709,7 @@ def _read_numeric_table(
                         cast(Literal[1, 2], period),
                         collection,
                         points=points,
+                        read=read,
                     )
                     # Why: an unlinked point entry would pass as a grade symbol.
                     if points and any(
@@ -666,6 +731,7 @@ def _read_numeric_table(
                 kind=kind,
                 require_empty_marker=False,
                 points=points,
+                read=read,
             )
             collection.numeric[start:] = [
                 record for record in collection.numeric[start:] if record not in prior
