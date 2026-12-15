@@ -173,8 +173,11 @@ tooltip still fails.
 The layout comes from the reporter's synthetic example, not an observed page.
 
 A repeated behaviour row (librus-mcp#187): one tester's ordinary table has two
-rows whose subject is `Zachowanie`; the later one is the standard behaviour
-row (spans 1, 1, 2, 1, 2, 3), and the earlier one's shape is not yet known.
+rows whose subject is `Zachowanie`. The reporter's masked structure shows the
+earlier one as an ordinary ten-cell subject row in alphabetical order, with
+the subject's flag link, its hidden detail row and no grades or summaries,
+and the table ending with the standard behaviour row (spans 1, 1, 2, 1, 2, 3)
+whose period cells are empty.
 Rows of a `GRADE_MERGED_SUBJECTS` subject in the one ordinary table are one
 subject, in `grades()` and `final_grades()` alike. Every row is read. A grade
 whose detail link an earlier row already gave counts once; a different grade
@@ -185,9 +188,8 @@ predicted and annual values combine as values shown by both tables do: an
 assigned value fills an unassigned one, equal values are one, two different
 assigned values fail. Linkless entries carry no identity and are kept from
 every row. Any other repeated subject, and a repeated row in the point table,
-still fails. The fixtures cover an earlier ten-cell row (with grades or
-empty), the seven-cell row of #189 and a second standard row;
-which one the tester's page has awaits the masked structure.
+still fails. `_observed_repeated_behaviour_page` in
+`tests/test_grade_records.py` follows that structure with original values.
 
 Missing metadata remains `None`. Raw school averages have explicit column
 availability; empty/unassigned values do not become zero. Numeric weights require
