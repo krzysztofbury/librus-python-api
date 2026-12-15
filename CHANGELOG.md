@@ -2,9 +2,16 @@
 
 ## Unreleased
 
-- A grades page with two `Zachowanie` rows in the ordinary table reads them
-  as one behaviour subject, counting each entry once, instead of failing
-  `grades()` and `final_grades()` with `PARSE` (librus-mcp#187).
+## 1.14.3 (2026-12-15) - A school subject named Zachowanie
+
+A patch release: one more grade-table layout reads; the public API and records
+are unchanged.
+
+- Fixed: a grades page with two `Zachowanie` rows in the ordinary table (an
+  ordinary subject of that name as well as the behaviour row) reads them as
+  one behaviour subject, counting each entry once, instead of failing
+  `grades()` and `final_grades()` with `PARSE` (librus-mcp#187). Any
+  other subject that appears twice still fails.
 - The bounded send-receipt test no longer times out its own setup login on a
   loaded runner (#249).
 - `contracts/grades.md` states how a predicted mid-year column finds its
