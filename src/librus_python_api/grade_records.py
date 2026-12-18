@@ -720,7 +720,7 @@ def _read_numeric_table(
                 seen.add(columns[index])
         for (period, kind), index in periods.items():
             cell = columns[index]
-            # Why: behaviour has no predicted grade; its period cell may span it.
+            # Why: a behaviour period cell spanning its predicted column holds no value.
             if (
                 kind is GradeKind.PREDICTED_PERIOD
                 and subject in GRADE_MERGED_SUBJECTS

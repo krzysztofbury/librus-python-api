@@ -6,7 +6,12 @@ from librus_python_api.exceptions import ParseError
 from librus_python_api.grade_parsers import parse_final_grades
 from librus_python_api.grade_records import parse_grade_records
 from librus_python_api.models import GradeKind
-from tests.grade_records_support import behaviour_box, behaviour_points, grade_box
+from tests.grade_records_support import (
+    behaviour_box,
+    behaviour_grade_box,
+    behaviour_points,
+    grade_box,
+)
 
 PREDICTED = '<th title="Przewidywana ocena śródroczna">(P)</th>'
 
@@ -90,3 +95,21 @@ def test_an_ordinary_subject_cell_covering_the_predicted_column_still_fails() ->
     page = _page(_subject_row(span=2) + _behaviour_row(3, 1, 2, 3))
     with pytest.raises(ParseError):
         parse_grade_records(page)
+
+
+def test_a_behaviour_predicted_grade_in_its_own_cell_is_still_read() -> None:
+    points = behaviour_points(boxes=behaviour_box())
+    row = (
+        '<tr class="bolded line0"><td class="center micro screen-only"></td>'
+        f'<td>Zachowanie</td><td colspan="2">{points}</td>'
+        f"<td>{behaviour_grade_box()}</td><td>good</td>"
+        f'<td colspan="2">{behaviour_points()}</td>'
+        '<td colspan="3">very good</td></tr>'
+    )
+    records = parse_grade_records(_page(_subject_row() + row))
+    predicted = GradeKind.PREDICTED_PERIOD
+    assert [
+        (g.raw, g.semester)
+        for g in records.numeric
+        if g.subject == "Zachowanie" and g.kind is predicted
+    ] == [("wz", 1)]

@@ -117,9 +117,11 @@ second line that names the period). A title that names no period
 takes the period group it sits in, counted by that group's `Oceny bieżące`
 column; outside the first two groups it maps to no period. A behaviour
 row's cell for a period may also span that period's predicted column
-(librus-mcp#197, spans 1, 1, 3, 1, 2, 3 at width 11): behaviour has no
-predicted grade, so that column is skipped. A cell spanning the predicted
-column of an ordinary subject, or the period's grade column, still fails.
+(librus-mcp#197, spans 1, 1, 3, 1, 2, 3 at width 11). That cell is the
+period's current cell, already read, and holds no predicted value, so the
+column is skipped; a predicted behaviour grade in its own cell is still read.
+A cell spanning the period's grade column still fails, and an ordinary
+subject may not span columns at all.
 
 The behaviour row (`GRADE_MERGED_SUBJECTS`) may hold behaviour points in its
 current-grade cells: one tooltip span whose only content is an integer (the
