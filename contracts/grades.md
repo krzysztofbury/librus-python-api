@@ -115,7 +115,11 @@ A predicted-period column takes its period from its title (first line, then a
 second line that names the period). A title that names no period
 (`GRADE_PREDICTED_UNNAMED_PERIOD_HEADER`, observed live in librus-mcp#189)
 takes the period group it sits in, counted by that group's `Oceny bieżące`
-column; outside the first two groups it maps to no period.
+column; outside the first two groups it maps to no period. A behaviour
+row's cell for a period may also span that period's predicted column
+(librus-mcp#197, spans 1, 1, 3, 1, 2, 3 at width 11): behaviour has no
+predicted grade, so that column is skipped. A cell spanning the predicted
+column of an ordinary subject, or the period's grade column, still fails.
 
 The behaviour row (`GRADE_MERGED_SUBJECTS`) may hold behaviour points in its
 current-grade cells: one tooltip span whose only content is an integer (the
