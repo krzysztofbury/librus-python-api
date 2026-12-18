@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+## 1.14.4 (2026-12-18) - Behaviour row over a predicted column
+
+A patch release: one more grade-table layout reads; the public API and records
+are unchanged.
+
 - Fixed: a behaviour (`Zachowanie`) row whose current-period cell also spans
   that period's predicted mid-year column no longer fails every `grades()`
-  read with `PARSE` (librus-mcp#197). A cell that also covers the period's
-  grade column, or a spanning cell of an ordinary subject, still fails.
+  read with `PARSE` (librus-mcp#197). A predicted behaviour grade in its own
+  cell is still read. A cell that also covers the period's grade column, or a
+  spanning cell of an ordinary subject, still fails.
 
 ## 1.14.3 (2026-12-15) - A school subject named Zachowanie
 
