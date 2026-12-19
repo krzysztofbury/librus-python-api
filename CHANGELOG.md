@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.14.5 (2026-12-19) - Recipient types with an underscore
+
+A patch release: the modern recipient type list reads again; the public API
+and records are unchanged.
+
+- Fixed: `modern_recipient_types()` no longer fails with `PARSE` when Librus
+  lists a recipient type whose id contains an underscore, such as
+  `specialistRegister_1` (#257). Such a type is listed with
+  `lookup_supported=False`; an id with any other character still fails.
+
 ## 1.14.4 (2026-12-18) - Behaviour row over a predicted column
 
 A patch release: one more grade-table layout reads; the public API and records

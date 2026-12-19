@@ -22,7 +22,8 @@ Dev Drive) on Windows with private ACLs. Windows installations include `pywin32`
 Network paths, reparse-point paths and unsafe storage permissions fail closed.
 See [platform requirements](contracts/persistence.md#windows-disk-boundary-25).
 
-**Status:** `1.14.4` reads a grades page whose behaviour row also spans the
+**Status:** `1.14.5` reads the modern recipient type list again after Librus
+added type ids with an underscore. `1.14.4` reads a grades page whose behaviour row also spans the
 predicted mid-year column. `1.14.3` reads a grades page that has an ordinary subject named
 `Zachowanie` as well as the behaviour row. `1.14.2` reads a predicted mid-year grade whose column title does not name
 the period. `1.14.1` requires `lxml>=6.2.1` for its parser security fixes
@@ -81,7 +82,7 @@ See [limitations](#supported-features-and-limitations) below.
 Install the exact release from PyPI after its gated publication completes:
 
 ```sh
-python -m pip install librus-python-api==1.14.4
+python -m pip install librus-python-api==1.14.5
 ```
 
 Pin the exact version qualified by your application. Before publication, use a
@@ -97,7 +98,7 @@ python -m pip install .
 To install a locally built wheel instead:
 
 ```sh
-python -m pip install ./dist/librus_python_api-1.14.4-py3-none-any.whl
+python -m pip install ./dist/librus_python_api-1.14.5-py3-none-any.whl
 ```
 
 No console script or background process is installed: import the library in your
