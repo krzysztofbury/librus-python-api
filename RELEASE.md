@@ -82,7 +82,9 @@ needed, publish this library first, then pin it in `librus-mcp`.
 
 1. Merge the release preparation PR after CI passes on its exact head and on
    `main`. Release scripts and `workflow.yaml` must be present in both `main` and
-   the tagged source. `main` requires signed commits: commit with GPG
+   the tagged source. A patch release of a single reviewed fix may carry its
+   version bump in the fix pull request, which saves a review and CI round
+   (#258). `main` requires signed commits: commit with GPG
    (`commit.gpgsign`) and check the PR head before replacing anything,
    `gh api repos/OWNER/REPO/commits/SHA --jq .commit.verification.verified`.
    Only if it is `false`, recreate the same tree as one signed commit with the
