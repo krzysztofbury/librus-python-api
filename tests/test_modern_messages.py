@@ -828,3 +828,49 @@ def test_modern_dispatch_invalidates_sent_cache_not_received_summaries() -> None
             )
 
     asyncio.run(scenario())
+
+
+def test_an_unknown_type_id_with_an_underscore_is_listed_without_lookup() -> None:
+    body = json.dumps(
+        {
+            "data": {
+                "defaultGroup": "teachers",
+                "list": [
+                    {"id": "teachers", "name": "Fixture teachers"},
+                    {"id": "specialistRegister_3", "name": "Fixture specialists"},
+                    {"id": "parentsCouncil", "name": "Fixture council"},
+                ],
+            }
+        }
+    ).encode()
+    types = parse_modern_types(body, "student")
+    assert [(t.reference.identifier, t.lookup_supported) for t in types] == [
+        ("teachers", True),
+        ("specialistRegister_3", False),
+        ("parentsCouncil", True),
+    ]
+
+
+@pytest.mark.parametrize("identifier", ["a/b", "a.b", "_leading", "", "a" * 65])
+def test_a_type_id_outside_letters_digits_and_underscore_still_fails(
+    identifier: str,
+) -> None:
+    body = json.dumps(
+        {"data": {"list": [{"id": identifier, "name": "Fixture"}]}}
+    ).encode()
+    with pytest.raises(LibrusError):
+        parse_modern_types(body, "student")
+
+
+def test_a_lookup_of_an_unknown_underscore_type_fails_before_any_request() -> None:
+    async def scenario() -> None:
+        fixture = ModernFixture()
+        async with fixture.running() as service:
+            with pytest.raises(LibrusError) as caught:
+                await service.account("student").modern_recipients(
+                    ModernRecipientTypeReference("specialistRegister_3", "student")
+                )
+            assert caught.value.kind is ErrorKind.UNSUPPORTED_CAPABILITY
+            assert fixture.calls == [] and fixture.modern_calls == []
+
+    asyncio.run(scenario())

@@ -1135,7 +1135,7 @@ SEND_MAX_BODY_CHARACTERS = 15000
 SEND_MAX_REQUEST_BYTES = 64 * 1024
 SEND_ACCEPTED_TEXT = "Wiadomość została wysłana."
 SEND_REJECTED_TEXT = "Wiadomość nie została wysłana."
-MODERN_DIRECTORY_TYPE_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9]{0,63}")
+MODERN_DIRECTORY_TYPE_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 MODERN_HANDOFF_PATTERN = re.compile(
     r"/(?P<namespace>pobierz[0-9]{1,3})/MultiDomainLogon/token/(?P<token>[A-Za-z0-9]{32,256})/login/(?P<login>[A-Za-z0-9_=+-]{1,512})/target/L25vd3k/from/c3luZXJnaWE"
 )
