@@ -4,6 +4,10 @@
 
 - Weekly live check: a `--record` run now fails when a login's `identity` step
   fails, instead of recording that login as unavailable coverage (#259).
+- The uv floor (`required-version`) drops from 0.13.12 to 0.13.7, the version
+  Dependabot ships, so its weekly Python updates run again (librus-mcp#202).
+  CI stays on 0.13.12, and a test fails when a `setup-uv` step drifts from the
+  others, falls below the floor or drops its checksum.
 
 ## 1.14.5 (2026-12-19) - Recipient types with an underscore
 

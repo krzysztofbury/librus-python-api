@@ -1,4 +1,4 @@
-"""Every CI uv install pins the minimum uv version pyproject.toml requires."""
+"""Every CI uv install pins one version, at or above the pyproject.toml floor."""
 
 import re
 import tomllib
@@ -7,6 +7,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def parse(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
 
 
 def setup_uv_steps() -> dict[str, dict[str, str]]:
@@ -20,16 +24,23 @@ def setup_uv_steps() -> dict[str, dict[str, str]]:
     return found
 
 
-def test_every_setup_uv_step_installs_the_required_uv_with_a_checksum() -> None:
+def test_every_setup_uv_step_installs_one_uv_with_a_checksum() -> None:
+    steps = setup_uv_steps()
+    assert steps
+    versions = {where: inputs.get("version") for where, inputs in steps.items()}
+    assert len(set(versions.values())) == 1, versions
+    unchecked = [where for where, step in steps.items() if not step.get("checksum")]
+    assert unchecked == []
+
+
+def test_the_installed_uv_meets_the_required_floor() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     required = project["tool"]["uv"]["required-version"]
     assert re.fullmatch(r">=\d+\.\d+\.\d+", required)
-    steps = setup_uv_steps()
-    assert steps
-    mismatched = {
-        where: (inputs.get("version"), bool(inputs.get("checksum")))
-        for where, inputs in steps.items()
-        if inputs.get("version") != required.removeprefix(">=")
-        or not inputs.get("checksum")
+    floor = parse(required.removeprefix(">="))
+    below = {
+        where: inputs["version"]
+        for where, inputs in setup_uv_steps().items()
+        if parse(inputs["version"]) < floor
     }
-    assert mismatched == {}
+    assert below == {}
