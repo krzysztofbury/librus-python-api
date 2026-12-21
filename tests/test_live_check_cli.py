@@ -4,11 +4,12 @@ import json
 import logging
 import sys
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from aiohttp import web
 
 import scripts.live_check.__main__ as cli
 import scripts.live_check.runner as runner
@@ -335,3 +336,90 @@ def test_early_exits_still_write_a_redacted_summary(
     assert "RuntimeError" in crashed
     for canary in (CANARY, "canary-login", "Fixture"):
         assert canary not in missing + crashed
+
+
+TWO_LOGINS = ("canary-login-a", "canary-login-b")
+
+
+class DeniedSecondLogin(WeeklyFixture):
+    """The second login submits its password, then identity answers 403."""
+
+    async def identity(self, request: web.Request) -> web.Response:
+        if request.cookies.get("oauth_token") == TWO_LOGINS[1]:
+            self.record(request)
+            return web.Response(status=403)
+        return await super().identity(request)
+
+
+class SecondLoginSeesLess(WeeklyFixture):
+    """Both logins sign in; one view is closed to the second."""
+
+    def handler(self, operation: str) -> Callable[[web.Request], Awaitable[Any]]:
+        served = super().handler(operation)
+
+        async def handle(request: web.Request) -> Any:
+            login = request.cookies.get("oauth_token")
+            if operation == "announcements" and login == TWO_LOGINS[1]:
+                self.record(request)
+                return web.Response(status=403)
+            return await served(request)
+
+        return handle
+
+
+def record_two_logins(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fixture: WeeklyFixture,
+    summary: Path,
+) -> tuple[int, dict[str, Any], dict[str, Any]]:
+    """A record run of two slots: exit code, report and recorded expectations."""
+    monkeypatch.setattr(cli, "run_profile", loopback(fixture, TWO_LOGINS))
+    code = cli.main(
+        ["run", "--profile", "weekly", "--from-env", "--record"]
+        + ["--summary", str(summary)],
+        env(
+            LOGIN_0=TWO_LOGINS[0],
+            PASSWORD_0=CANARY,
+            IDENTITY_0="301:student-shared",
+            LOGIN_1=TWO_LOGINS[1],
+            PASSWORD_1=CANARY,
+            IDENTITY_1="302:student-shared",
+        ),
+    )
+    report, recorded = capsys.readouterr().out.split("\n}\n", 1)
+    return code, json.loads(report + "\n}"), json.loads(recorded)
+
+
+def test_record_fails_when_one_login_does_not_sign_in(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    summary = tmp_path / "summary.md"
+    code, report, _ = record_two_logins(
+        monkeypatch, capsys, DeniedSecondLogin(), summary
+    )
+    assert code == 1
+    assert report["passed"] is False
+    assert "slot 1 identity: access_denied" in report["problems"]
+    assert not any(item.startswith("slot 0 ") for item in report["problems"])
+    written = summary.read_text()
+    assert written.startswith("## Live check: weekly failed")
+    assert "- slot 1 identity: access_denied" in written.split("### Problems")[1]
+
+
+def test_record_passes_when_signed_in_logins_differ_only_in_coverage(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    code, report, recorded = record_two_logins(
+        monkeypatch, capsys, SecondLoginSeesLess(), tmp_path / "summary.md"
+    )
+    assert code == 0
+    assert report["problems"] == []
+    first, second = (recorded["slots"][slot]["checks"] for slot in ("0", "1"))
+    assert first["announcements"] == "populated"
+    assert second["announcements"] == "unavailable"
+    assert second["identity"] == "populated"

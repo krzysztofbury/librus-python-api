@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Weekly live check: a `--record` run now fails when a login's `identity` step
+  fails, instead of recording that login as unavailable coverage (#259).
+
 ## 1.14.5 (2026-12-19) - Recipient types with an underscore
 
 A patch release: the modern recipient type list reads again; the public API

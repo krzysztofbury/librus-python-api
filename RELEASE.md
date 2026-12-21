@@ -110,7 +110,8 @@ needed, publish this library first, then pin it in `librus-mcp`.
    session reads, not grades or other school reads: when the release changes
    such a read, also run `--profile weekly --record` on the same wheel. It
    allows two logins per run, so split the accounts into `0600` pair files in
-   scratch and delete them afterwards. Publish only if it passes, and record the summary
+   scratch and delete them afterwards. A record run fails when a login's
+   `identity` step fails. Publish only if it passes, and record the summary
    in the release notes. A failed step blocks publication; fix it in a new
    version rather than publishing a version that failed.
 5. Publish the GitHub Release, which starts publication:

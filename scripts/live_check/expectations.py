@@ -115,10 +115,17 @@ def record(report: Report) -> dict[str, Any]:
     return {"slots": slots}
 
 
+def _unrecordable(step: StepResult) -> bool:
+    # Why: a login that never signed in would otherwise record as missing coverage.
+    if step.step == "identity":
+        return step.status is not Status.OK
+    return observed(step) is None and not is_warning(step)
+
+
 def record_problems(report: Report) -> list[str]:
     return [
         problem(slot.slot, step.step, step.kind or step.status.value)
         for slot in report.slots
         for step in slot.steps
-        if observed(step) is None and not is_warning(step)
+        if _unrecordable(step)
     ]

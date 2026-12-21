@@ -12,6 +12,8 @@ from scripts.live_check.expectations import (
     record_problems,
 )
 from scripts.live_check.report import (
+    AVAILABILITY_KINDS,
+    WARNING_KINDS,
     Coverage,
     Report,
     SlotReport,
@@ -105,6 +107,12 @@ def test_a_view_unavailable_for_now_is_a_warning_not_drift() -> None:
     assert warning_lines(report) == [
         "slot 0 school_year_archive: temporarily_unavailable"
     ]
+
+
+@pytest.mark.parametrize("kind", sorted({*AVAILABILITY_KINDS, *WARNING_KINDS}))
+def test_record_takes_no_identity_error_for_coverage(kind: str) -> None:
+    report = report_of(StepResult("identity", Status.ERROR, kind=kind), OK_POPULATED)
+    assert record_problems(report) == [f"slot 0 identity: {kind}"]
 
 
 def test_an_expected_slot_that_did_not_run_fails() -> None:
