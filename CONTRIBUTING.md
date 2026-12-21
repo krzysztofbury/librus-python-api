@@ -18,9 +18,10 @@
 The minimum uv version lives once as `required-version` under `[tool.uv]` in
 `pyproject.toml` (`>=X.Y.Z`), so older uv versions are rejected while newer uv
 releases still sync cleanly. Dependabot runs its own uv and cannot update
-packages when the floor is above it, so before raising the floor check the uv
-version in
-[Dependabot's image](https://github.com/dependabot/dependabot-core/blob/main/uv/Dockerfile).
+packages when the floor is above it, so `tests/test_uv_pin.py` fails on such a
+floor. To raise it, check the uv version in
+[Dependabot's image](https://github.com/dependabot/dependabot-core/blob/main/uv/Dockerfile)
+and set `DEPENDABOT_UV` in that test to it.
 Every workflow's `setup-uv` step pins one exact version with a checksum, which
 may be newer than the floor; `tests/test_uv_pin.py` fails when one drifts or
 falls below the floor. To move CI to a new uv, change every `setup-uv`

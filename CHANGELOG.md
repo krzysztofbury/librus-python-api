@@ -7,7 +7,8 @@
 - The uv floor (`required-version`) drops from 0.13.12 to 0.13.7, the version
   Dependabot ships, so its weekly Python updates run again (librus-mcp#202).
   CI stays on 0.13.12, and a test fails when a `setup-uv` step drifts from the
-  others, falls below the floor or drops its checksum.
+  others, falls below the floor or drops its checksum, or when the floor passes
+  the uv Dependabot ships.
 
 ## 1.14.5 (2026-12-19) - Recipient types with an underscore
 
