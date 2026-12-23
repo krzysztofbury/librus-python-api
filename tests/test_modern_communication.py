@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 from dataclasses import replace
+from datetime import date, datetime
 from typing import Any
 
 import pytest
@@ -17,7 +18,11 @@ from librus_python_api import (
     ModernRecipientTypeReference,
     RequestBudget,
 )
-from librus_python_api.config import SchedulerLimits, TransportLimits
+from librus_python_api.config import (
+    SchedulerLimits,
+    TransportLimits,
+    validate_modern_query,
+)
 from librus_python_api.exceptions import ErrorKind, InvalidInputError, LibrusError
 from librus_python_api.modern_mailbox import (
     parse_correspondents,
@@ -135,7 +140,8 @@ class CommunicationFixture(ModernFixture):
         else:
             page, size = int(request.query["page"]), int(request.query["limit"])
             count = self.message_count
-            if {"senderId", "receiverId", "unreadOnly"} & set(request.query):
+            filters = {"senderId", "receiverId", "unreadOnly", "sDate", "eDate"}
+            if filters & set(request.query):
                 count = 3  # Why: a filtered selection is a different, smaller list.
             first = (page - 1) * size
             default = {
@@ -454,9 +460,171 @@ def test_correspondent_filter_uses_the_web_app_query_and_binds_the_cursor(
     asyncio.run(scenario())
 
 
+FIRST_DAY, LAST_DAY = date(2026, 1, 5), date(2026, 1, 9)
+MIDDLE_DAY = date(2026, 1, 7)
+
+
+@pytest.mark.parametrize(
+    "folder,archived,path",
+    [
+        (RECEIVED, False, "/api/inbox/messages"),
+        (SENT, False, "/api/outbox/messages"),
+        (RECEIVED, True, "/api/archive/inbox/messages"),
+    ],
+)
+@pytest.mark.parametrize(
+    "days,query",
+    [
+        (
+            {"start": FIRST_DAY, "end": LAST_DAY},
+            {"sDate": "2026-01-05", "eDate": "2026-01-09"},
+        ),
+        (
+            {"start": FIRST_DAY, "end": FIRST_DAY},
+            {"sDate": "2026-01-05", "eDate": "2026-01-05"},
+        ),
+        ({"start": FIRST_DAY}, {"sDate": "2026-01-05"}),
+        ({"end": LAST_DAY}, {"eDate": "2026-01-09"}),
+    ],
+)
+def test_date_range_stays_on_every_request_of_one_listing(
+    folder: MessageFolder,
+    archived: bool,
+    path: str,
+    days: dict[str, Any],
+    query: dict[str, str],
+) -> None:
+    async def scenario() -> None:
+        fixture = CommunicationFixture()
+        async with fixture.running() as service:
+            client = service.account("student")
+            page = await client.modern_messages_page(folder, archived=archived, **days)
+            assert page.total_count == len(page.items) == 3
+            first = await client.modern_messages(
+                folder, page_size=1, max_pages=2, archived=archived, **days
+            )
+            assert first.next_cursor is not None
+            rest = await client.modern_messages(
+                folder,
+                cursor=first.next_cursor,
+                page_size=1,
+                archived=archived,
+                **days,
+            )
+            assert rest.next_cursor is None
+            assert len(first.items) + len(rest.items) == 3
+            for result in (page, first, first.next_cursor, rest):
+                assert (result.start, result.end) == (
+                    days.get("start"),
+                    days.get("end"),
+                )
+            assert [q for p, _, q in fixture.modern_calls if p == path] == [
+                query | {"page": number, "limit": limit}
+                for number, limit in (("1", "10"), ("1", "1"), ("2", "1"), ("3", "1"))
+            ]
+
+    asyncio.run(scenario())
+
+
+def test_a_cursor_never_continues_a_list_with_other_dates() -> None:
+    async def scenario() -> None:
+        fixture = CommunicationFixture()
+        async with fixture.running() as service:
+            client = service.account("student")
+            ranged = await client.modern_messages(
+                page_size=2, limit=1, start=FIRST_DAY, end=LAST_DAY
+            )
+            whole = await client.modern_messages(page_size=2, limit=1)
+            calls = len(fixture.modern_calls)
+            cases: tuple[tuple[Any, dict[str, Any]], ...] = (
+                (ranged.next_cursor, {}),
+                (ranged.next_cursor, {"start": FIRST_DAY}),
+                (ranged.next_cursor, {"end": LAST_DAY}),
+                (ranged.next_cursor, {"start": MIDDLE_DAY, "end": LAST_DAY}),
+                (ranged.next_cursor, {"start": FIRST_DAY, "end": MIDDLE_DAY}),
+                (whole.next_cursor, {"start": FIRST_DAY, "end": LAST_DAY}),
+            )
+            for cursor, days in cases:
+                assert cursor is not None
+                with pytest.raises(LibrusError) as error:
+                    await client.modern_messages(cursor=cursor, page_size=2, **days)
+                assert error.value.kind is ErrorKind.INVALID_INPUT
+            assert len(fixture.modern_calls) == calls
+
+    asyncio.run(scenario())
+
+
+def test_cached_lists_are_kept_apart_by_their_dates() -> None:
+    async def scenario() -> None:
+        fixture = CommunicationFixture()
+        async with fixture.running() as service:
+            client = service.account("student")
+            ranges: tuple[dict[str, Any], ...] = (
+                {},
+                {"start": FIRST_DAY},
+                {"end": FIRST_DAY},
+                {"start": FIRST_DAY, "end": LAST_DAY},
+                {"start": MIDDLE_DAY, "end": LAST_DAY},
+                {"start": FIRST_DAY, "end": MIDDLE_DAY},
+            )
+            for call in (client.modern_messages, client.modern_messages_page):
+                for days in ranges:
+                    result = await call(max_age_seconds=60, **days)
+                    assert (result.start, result.end) == (
+                        days.get("start"),
+                        days.get("end"),
+                    )
+                    if not days:
+                        query = fixture.modern_calls[-1][2]
+                        assert set(query) == {"page", "limit"}
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "operation,query",
+    [
+        ("modern_messages_received", {"sDate": "20260105"}),
+        ("modern_messages_received", {"eDate": "2026-02-30"}),
+        ("modern_messages_received", {"sDate": "2026-01-09", "eDate": "2026-01-05"}),
+        ("modern_messages_received", {"sDate": "2026-01-05", "senderId": "502"}),
+        ("modern_messages_received", {"eDate": "2026-01-05", "unreadOnly": "1"}),
+        ("modern_archive_messages_sent", {"sDate": "2026-01-05"}),
+        ("modern_archive_messages_sent", {"eDate": "2026-01-05"}),
+    ],
+)
+def test_the_transport_guard_allows_only_the_observed_date_queries(
+    operation: str, query: dict[str, str]
+) -> None:
+    with pytest.raises(LibrusError) as error:
+        validate_modern_query(operation, query | {"page": "1", "limit": "10"})
+    assert error.value.kind is ErrorKind.INVALID_INPUT
+
+
 @pytest.mark.parametrize(
     "options,kind",
     [
+        ({"start": LAST_DAY, "end": FIRST_DAY}, ErrorKind.INVALID_INPUT),
+        ({"start": "2026-01-05"}, ErrorKind.INVALID_INPUT),
+        ({"end": datetime(2026, 1, 9)}, ErrorKind.INVALID_INPUT),
+        (
+            {"folder": SENT, "archived": True, "start": FIRST_DAY},
+            ErrorKind.UNSUPPORTED_CAPABILITY,
+        ),
+        (
+            {"folder": SENT, "archived": True, "end": LAST_DAY},
+            ErrorKind.UNSUPPORTED_CAPABILITY,
+        ),
+        ({"start": FIRST_DAY, "unread_only": True}, ErrorKind.UNSUPPORTED_CAPABILITY),
+        (
+            {
+                "end": LAST_DAY,
+                "correspondent": ModernCorrespondentReference(
+                    RECEIVED, "502", "student"
+                ),
+            },
+            ErrorKind.UNSUPPORTED_CAPABILITY,
+        ),
         (
             {"correspondent": ModernCorrespondentReference(SENT, "502", "student")},
             ErrorKind.INVALID_INPUT,

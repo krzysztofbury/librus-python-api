@@ -43,7 +43,10 @@ excluding mutable read status. Total-count drift, repeated/no-progress pages,
 malformed later pages and exhausted ID history fail without partial output.
 Boundary resume skips seen IDs with an explicit count. This is best-effort
 collection, not a server snapshot: concurrent reordering can omit unseen records
-without changing the total. The 1,000-page and 50,000-message bounds are library
+without changing the total. An optional inclusive `start`/`end` date range is part
+of the selection: every page request carries it and the cursor is bound to it. See
+[modern-messages.md](modern-messages.md#date-range-filter) for the observed lists.
+The 1,000-page and 50,000-message bounds are library
 policy, not upstream capacity claims. These reads never automatically retry.
 
 ## Content and inert attachment metadata

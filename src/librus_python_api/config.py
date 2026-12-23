@@ -1214,6 +1214,35 @@ def modern_directory_query(
     return {"receiverType": expanded}
 
 
+def modern_date_query(start: date | None, end: date | None) -> dict[str, str]:
+    """The web app's own "Data od" / "Data do" list filter; both days included."""
+    if (
+        (start is not None and type(start) is not date)
+        or (end is not None and type(end) is not date)
+        or (start is not None and end is not None and start > end)
+    ):
+        raise LibrusError(ErrorKind.INVALID_INPUT)
+    query = {}
+    if start is not None:
+        query["sDate"] = start.isoformat()
+    if end is not None:
+        query["eDate"] = end.isoformat()
+    return query
+
+
+def _modern_query_date(value: str | None) -> date | None:
+    if value is None:
+        return None
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        day = None
+    # Why: fromisoformat also reads forms the web app never sends, like 20260105.
+    if day is None or day.isoformat() != value:
+        raise LibrusError(ErrorKind.INVALID_INPUT)
+    return day
+
+
 def modern_mailbox_query(
     folder: MessageFolder,
     page: int,
@@ -1221,8 +1250,10 @@ def modern_mailbox_query(
     *,
     correspondent: str | None = None,
     unread_only: bool = False,
+    start: date | None = None,
+    end: date | None = None,
 ) -> dict[str, str]:
-    """Page selection plus the web app's own sender/receiver/unread filters."""
+    """Page selection plus the web app's own sender/receiver/unread/date filters."""
     if (
         not isinstance(folder, MessageFolder)
         or type(page) is not int
@@ -1240,7 +1271,9 @@ def modern_mailbox_query(
         )
     ):
         raise LibrusError(ErrorKind.INVALID_INPUT)
-    query = {}
+    query = modern_date_query(start, end)
+    if query and (correspondent is not None or unread_only):
+        raise LibrusError(ErrorKind.INVALID_INPUT)
     if correspondent is not None:
         query[MODERN_CORRESPONDENT_FILTERS[folder]] = correspondent
     if unread_only:
@@ -1259,11 +1292,14 @@ MODERN_MAILBOX_OPERATIONS = frozenset(
 MODERN_CORRESPONDENT_FILTERS = MappingProxyType(
     {MessageFolder.RECEIVED: "senderId", MessageFolder.SENT: "receiverId"}
 )
-# Why: these filters were seen in the web app, for the current mailbox only.
+# Why: only filters seen in the web app; none was seen on the archived sent list.
 MODERN_MAILBOX_FILTERS = MappingProxyType(
     {
-        "modern_messages_received": frozenset({"senderId", "unreadOnly"}),
-        "modern_messages_sent": frozenset({"receiverId"}),
+        "modern_messages_received": frozenset(
+            {"senderId", "unreadOnly", "sDate", "eDate"}
+        ),
+        "modern_messages_sent": frozenset({"receiverId", "sDate", "eDate"}),
+        "modern_archive_messages_received": frozenset({"sDate", "eDate"}),
     }
 )
 MODERN_UNREAD_COUNT_FIELDS = (
@@ -1305,6 +1341,8 @@ def validate_modern_query(operation: str, query: Mapping[str, str]) -> None:
             int(query["limit"]),
             correspondent=query.get(MODERN_CORRESPONDENT_FILTERS[folder]),
             unread_only=unread == "1",
+            start=_modern_query_date(query.get("sDate")),
+            end=_modern_query_date(query.get("eDate")),
         )
         return
     allowed = [

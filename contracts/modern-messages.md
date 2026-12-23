@@ -236,5 +236,30 @@ school-employee directory, and sender IDs share that account-ID space. The
 library exposes these identifiers as information only. It does not turn them
 into recipient references or merge them with directory results.
 
-Not enabled: date-range filters (not captured), tags (`/api/tags`, empty) and
-custom recipient groups (`/api/receivers/custom-groups`, empty). Tracked in #45.
+Not enabled: tags (`/api/tags`, empty) and custom recipient groups
+(`/api/receivers/custom-groups`, empty). Tracked in #45.
+
+## Date range filter
+
+Observed on 2026-12-23 in the web mailbox, read-only and structure only (#152).
+The filter fields "Data od" and "Data do" add `sDate=YYYY-MM-DD` and
+`eDate=YYYY-MM-DD` to the ordinary list query. Without the filter, both
+parameters are absent. With both dates set, messages on the two end days stay in.
+The web mailbox sent `eDate` before `sDate` on the sent list.
+
+| List | Date range | Both dates | One date alone |
+| --- | --- | --- | --- |
+| Received (`/api/inbox/messages`) | enabled | one parent and one student login | `sDate` and `eDate`, one parent login |
+| Sent (`/api/outbox/messages`) | enabled | one parent login | assumed |
+| Archived received (`/api/archive/inbox/messages`) | enabled | one parent login | assumed |
+| Archived sent (`/api/archive/outbox/messages`) | refused | not tested | not tested |
+
+"Assumed" means the library sends one date alone because the list takes the same
+two parameters, but nobody has seen Librus answer it. The same holds for one date
+alone on the received list of a student login.
+
+Unknown, so refused with `UNSUPPORTED_CAPABILITY` before any request: the
+archived sent list, and dates together with `senderId`, `receiverId` or
+`unreadOnly`. How Librus answers an `sDate` later than `eDate` is also unknown;
+the library refuses it as `INVALID_INPUT`. Which time zone Librus uses to
+assign a message to a day was not established.
