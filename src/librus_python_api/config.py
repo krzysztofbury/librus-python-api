@@ -898,6 +898,8 @@ BEHAVIOUR_GRADE_LABELS = frozenset({"Data wystawienia", "Dodał", "Komentarz"})
 BEHAVIOUR_POINT_LABELS = frozenset(
     {"Zakres od", "Zakres do", "Data wystawienia", "Dodał", "Komentarz"}
 )
+# Why: without a tally, only the range tells points from a digit grade.
+BEHAVIOUR_POINT_RANGE_LABELS = frozenset({"Zakres od", "Zakres do"})
 # Why: recognition only; point-grade detail links are never requested.
 POINT_GRADE_DETAIL_PATH_PREFIX = "/przegladaj_oceny_punktowe/szczegoly/"
 # Why: a grade's stable ID (librus-mcp#88); formative links never yield one.

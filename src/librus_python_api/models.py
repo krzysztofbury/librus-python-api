@@ -1260,11 +1260,12 @@ class BehaviourPoints:
 
     `tally` is the integer the cell shows. Whether it is the starting points
     or a running total is not established, so it is not interpreted, and it
-    is not compared with the entries, which are never summed.
+    is not compared with the entries, which are never summed. It is None when
+    the cell shows entries without a tally.
     """
 
     semester: Literal[1, 2]
-    tally: int = field(repr=False)
+    tally: int | None = field(repr=False)
     entries: tuple[BehaviourPointEntry, ...] = field(repr=False)
 
 

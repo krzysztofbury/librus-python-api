@@ -10,6 +10,7 @@ from librus_python_api import markup
 from librus_python_api.config import (
     BEHAVIOUR_GRADE_LABELS,
     BEHAVIOUR_POINT_LABELS,
+    BEHAVIOUR_POINT_RANGE_LABELS,
     BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX,
     FORMATIVE_DETAIL_PATH_PREFIX,
     GRADE_AVERAGE_HEADERS,
@@ -61,6 +62,8 @@ from librus_python_api.models import (
     SchoolAverage,
 )
 from librus_python_api.parsers import parse_page
+
+BEHAVIOUR_POINTS_LABEL = re.compile(r"[+-]?[0-9]{1,4}")
 
 
 def _label(title: str, *, points: bool = False) -> str:
@@ -348,6 +351,17 @@ def _read_corrections(
         collection.corrections.append(correction)
 
 
+def _shows_points(cell: html.HtmlElement) -> bool:
+    """Whether a grade box in the cell links a behaviour detail with an integer."""
+    return any(
+        markup.detail_id(anchor.get("href"), BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX)
+        is not None
+        and BEHAVIOUR_POINTS_LABEL.fullmatch(markup.text(anchor)) is not None
+        for box in _boxes(cell)
+        for anchor in box.iter("a")
+    )
+
+
 def _behaviour_point_entry(element: html.HtmlElement) -> BehaviourPointEntry:
     """A point entry's link: signed points, detail ID and its tooltip.
 
@@ -357,7 +371,7 @@ def _behaviour_point_entry(element: html.HtmlElement) -> BehaviourPointEntry:
     """
     detail = markup.detail_id(element.get("href"), BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX)
     raw = markup.text(element)
-    if detail is None or not re.fullmatch(r"[+-]?[0-9]{1,4}", raw):
+    if detail is None or not BEHAVIOUR_POINTS_LABEL.fullmatch(raw):
         raise LibrusError(ErrorKind.PARSE)
     heading: list[str] = []
     metadata = markup.tooltip_fields(element, heading)
@@ -387,8 +401,8 @@ def _behaviour_points(
     """Read a behaviour-points cell into `collection.behaviour`; not grades.
 
     The cell holds one tooltip span showing an integer, the tally (its title
-    is not interpreted), and point entries linking to behaviour details, each
-    with its own tooltip. Any other content next to the tally fails instead of
+    is not interpreted), point entries linking to behaviour details, each with
+    its own tooltip, or both. Any other content beside them fails instead of
     being skipped. The point table may show the same cell again: an equal item
     is one item, a different one for the same period fails, and only an item
     that is appended counts toward `GRADE_MAX_RECORDS`. A cell spanning both
@@ -396,31 +410,37 @@ def _behaviour_points(
     its period would be a guess. A `repeated` behaviour row of the same table
     adds the entries whose detail ID is new to an item with the same tally; a
     different tally or a different entry under a known ID fails.
+
+    A cell may show point entries without a tally, which is then None. Each
+    entry must then name its range (`config.BEHAVIOUR_POINT_RANGE_LABELS`),
+    as nothing else tells its points from a grade written as a digit.
     """
     tallies = [
         node
         for node in cell
         if node.tag == "span" and "tooltip" in node.get("class", "").split()
     ]
-    if not tallies:
+    if not tallies and not _shows_points(cell):
         return False
     elements = [node for node in cell if isinstance(node.tag, str)]
     boxes = [node for node in elements if node not in tallies]
-    tally = markup.text(tallies[0])
     if (
-        len(tallies) != 1
-        or len(tallies[0])
-        or not re.fullmatch(r"-?[0-9]{1,4}", tally)
+        len(tallies) > 1
+        or any(
+            len(node) or not re.fullmatch(r"-?[0-9]{1,4}", markup.text(node))
+            for node in tallies
+        )
         or (cell.text or "").strip()
         or any((node.tail or "").strip() for node in cell)
         or _boxes(cell) != boxes
     ):
         raise LibrusError(ErrorKind.PARSE)
+    tally = int(markup.text(tallies[0])) if tallies else None
     same = [known for known in collection.behaviour if known.semester == period]
     if same and not (points or repeated):
         raise LibrusError(ErrorKind.PARSE)
     merging = bool(same) and repeated and not points
-    if merging and same[0].tally != int(tally):
+    if merging and same[0].tally != tally:
         raise LibrusError(ErrorKind.PARSE)
     known = {entry.detail_id: entry for entry in same[0].entries} if merging else {}
     entries = []
@@ -435,6 +455,10 @@ def _behaviour_points(
         ):
             raise LibrusError(ErrorKind.PARSE)
         entry = _behaviour_point_entry(anchors[0])
+        if tally is None and not (
+            BEHAVIOUR_POINT_RANGE_LABELS <= dict(entry.metadata).keys()
+        ):
+            raise LibrusError(ErrorKind.PARSE)
         entries.append(entry)
         if merging:
             if entry.detail_id in known:
@@ -448,7 +472,7 @@ def _behaviour_points(
         elif len(entries) > len(same[0].entries):
             raise LibrusError(ErrorKind.PARSE)
     if period is not None:
-        item = BehaviourPoints(period, int(tally), tuple(entries))
+        item = BehaviourPoints(period, tally, tuple(entries))
         if not same:
             collection.behaviour.append(item)
         elif merging:
