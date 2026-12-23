@@ -1,11 +1,24 @@
 # Changelog
 
-## Unreleased
+## 1.15.0 (2026-12-23) - Behaviour points without a tally
+
+Thank you, @lukasz-wronski, for the report and the fix, with careful tests and
+the structure of the page that showed this layout (#266).
+
+A minor release: one more grade-table layout reads, and
+`BehaviourPoints.tally` can now be `None`. Pages that already read give the
+same result.
 
 - Fixed: a behaviour (`Zachowanie`) cell that shows point entries without a
-  tally no longer fails every `grades()` read with `PARSE`. The entries are read
-  as behaviour points and `BehaviourPoints.tally` is `None`, so its type is now
-  `int | None`. A number without the points' range labels still fails.
+  tally no longer fails every `grades()` read with `PARSE` (#266, #269). The
+  entries are read as behaviour points. A number without the points' range
+  labels still fails.
+- Changed: `BehaviourPoints.tally` is now `int | None` (was `int`). It is
+  `None` when the page shows point entries but no tally. Callers that use
+  `tally` must check for `None` before they calculate with it, compare it or
+  format it, and must allow a null where they store or serialize it. Do not
+  read `None` as `0`: the page shows no number. `entries` holds the points
+  either way. A type checker may now report code that expects an `int`.
 - Weekly live check: a `--record` run now fails when a login's `identity` step
   fails, instead of recording that login as unavailable coverage (#259).
 - The uv floor (`required-version`) drops from 0.13.12 to 0.13.7, the version

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Librus upstream integration contract
-  version: 1.14.5
+  version: 1.15.0
   license:
     name: MIT
   description: |
