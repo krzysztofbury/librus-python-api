@@ -77,6 +77,9 @@ def modern_page(folder: MessageFolder) -> Check:
         ctx.state[f"modern_total {folder.value}"] = page.total_count
         if page.items:
             ctx.state[f"modern_first {folder.value}"] = page.items[0].reference
+        ctx.state[f"modern_days {folder.value}"] = sorted(
+            {item.sent_at.date() for item in page.items}
+        )
         return coverage_of(
             page.total_count, total=page.total_count, items=len(page.items)
         )
@@ -179,8 +182,30 @@ async def session_alive(ctx: Context) -> Observed:
     return POPULATED
 
 
+@check(
+    "dated_page",
+    reads={MODERN, "modern_messages_received"},
+    requires=accepts("modern_messages_page", "start"),
+    after="modern_page received",
+)
+async def dated_page(ctx: Context) -> Observed:
+    days = ctx.state["modern_days received"] or [ctx.today]
+    # Why: with known messages on both sides, an ignored start or end shows.
+    inner = days[1:-1] or days[:1]
+    start, end = inner[0], inner[-1]
+    # Why: ten messages can share one day, and an ignored date then stays hidden.
+    page = await ctx.client.modern_messages_page(
+        MessageFolder.RECEIVED, page_size=50, budget=ctx.budget, start=start, end=end
+    )
+    if (page.start, page.end) != (start, end):
+        raise CheckFailed("range_not_recorded")
+    if not all(start <= item.sent_at.date() <= end for item in page.items):
+        raise CheckFailed("message_outside_range")
+    return coverage_of(page.total_count, total=page.total_count, items=len(page.items))
+
+
 FOLDERS = (MessageFolder.RECEIVED, MessageFolder.SENT)
-RELEASE_READS: tuple[Check, ...] = (
+SHARED_READS: tuple[Check, ...] = (
     identity,
     notification_counts,
     modern_identity,
@@ -192,7 +217,7 @@ RELEASE_READS: tuple[Check, ...] = (
 )
 RELEASE = Profile(
     "release",
-    (*RELEASE_READS, session_alive),
+    (*SHARED_READS, dated_page, session_alive),
     max_requests=48,
     timeout_seconds=180,
     max_accounts=4,
@@ -577,7 +602,7 @@ WEEKLY_READS: tuple[Check, ...] = (
 # Why: 53 fixture requests a login, new-schema grades add 6 to 10; aim for ~70.
 WEEKLY = Profile(
     "weekly",
-    (*RELEASE_READS, *WEEKLY_READS, session_alive),
+    (*SHARED_READS, *WEEKLY_READS, session_alive),
     max_requests=70,
     timeout_seconds=240,
     max_accounts=MAX_SLOTS,

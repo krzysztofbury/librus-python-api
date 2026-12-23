@@ -143,6 +143,8 @@ class CommunicationFixture(ModernFixture):
             filters = {"senderId", "receiverId", "unreadOnly", "sDate", "eDate"}
             if filters & set(request.query):
                 count = 3  # Why: a filtered selection is a different, smaller list.
+            if {"sDate", "eDate"} & set(request.query):
+                count = min(count, self.message_count)
             first = (page - 1) * size
             default = {
                 "data": [

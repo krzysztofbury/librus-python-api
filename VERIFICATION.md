@@ -3,7 +3,7 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
-## Modern mailbox date range (2026-12-23, unreleased)
+## Modern mailbox date range, 1.16.0 preparation (2026-12-23)
 
 The owner's read-only look at the web mailbox recorded the `sDate`/`eDate`
 filter on the received (one parent, one student login), sent and archived
@@ -12,6 +12,16 @@ list of the parent login. See `contracts/modern-messages.md`. The
 library code (#152) was exercised offline only: loopback tests cover the wire
 query on every page of a listing, cursor binding, separate caching and
 rejection before I/O. No live run of the library's date range has been made.
+
+The `release` live-check profile now has a step for it, `dated_page` (#275),
+tested offline only and **not yet run against Librus**. For each login it makes
+one request for the received list with both dates, taken from the days on the
+received page the run has already read, so that known messages lie outside the
+range when that page shows two or more days. It fails when a listed message lies
+outside the range or the page does not record it, and prints only the total and
+the number listed. An empty result passes; on a login whose received list has
+messages it is unexpected and worth a look before publishing. The step does not
+cover the sent and archived received lists, one date alone, or later pages.
 
 ## Dependency security update, 1.14.1 (2026-12-07)
 

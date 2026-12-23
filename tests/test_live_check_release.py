@@ -3,11 +3,20 @@
 import asyncio
 from dataclasses import replace
 from datetime import date
+from functools import wraps
 from typing import Any
 
 import pytest
+from aiohttp import web
 
-from librus_python_api import AccountCredentials, RequestBudget
+from librus_python_api import (
+    AccountClient,
+    AccountCredentials,
+    MessageFolder,
+    ModernCorrespondentReference,
+    ModernMessagesPage,
+    RequestBudget,
+)
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from scripts.live_check.checks import Check, Context, Observed, check
 from scripts.live_check.expectations import Expected, compare
@@ -26,10 +35,10 @@ from scripts.live_check.runner import (
     run_profile,
     run_slot,
 )
-from tests.live_check_support import run_fixture
+from tests.live_check_support import TODAY, run_fixture
 from tests.test_modern_communication import CommunicationFixture
 
-# Why: captured from the retired single-purpose script before porting.
+# Why: all but dated_page came from the retired single-purpose script.
 RELEASE_STEPS = [
     "identity",
     "notification_counts",
@@ -45,6 +54,7 @@ RELEASE_STEPS = [
     "filtered_page sent",
     "unread_only_page",
     "modern_teacher_subjects",
+    "dated_page",
     "session_alive",
 ]
 
@@ -84,6 +94,143 @@ def test_a_failed_check_fails_the_release_run() -> None:
     ]
     assert failed and all(s.step.startswith("filtered_page") for s in failed)
     assert {s.kind for s in failed} == {"filter_not_narrowed"}
+
+
+class DatedInbox(CommunicationFixture):
+    """A newest-first inbox that applies only the date parameters it honours."""
+
+    def __init__(self, days: list[str], honoured: set[str]) -> None:
+        super().__init__()
+        self.days, self.honoured = days, honoured
+
+    async def communication(self, request: web.Request) -> web.Response:
+        if request.path != "/api/inbox/messages":
+            return await super().communication(request)
+        self.record_modern(request, request.path)
+        query = {k: v for k, v in request.query.items() if k in self.honoured}
+        kept = [
+            self.message(19001 + index) | {"sendDate": f"{day}T23:59:59+01:00"}
+            for index, day in enumerate(self.days)
+            if query.get("sDate", day) <= day <= query.get("eDate", day)
+        ]
+        if {"senderId", "unreadOnly"} & set(request.query):
+            kept = kept[:1]
+        size = int(request.query["limit"])
+        return web.json_response({"data": kept[:size], "total": len(kept)})
+
+    def ranges(self) -> list[tuple[str, str]]:
+        return [
+            (query["sDate"], query["eDate"])
+            for _, _, query in self.modern_calls
+            if "sDate" in query
+        ]
+
+
+BOTH_DATES = {"sDate", "eDate"}
+SEVERAL_DAYS = ["2026-10-06", "2026-10-05", "2026-10-05", "2026-10-02", "2026-09-30"]
+
+
+def dated_step(report: Report) -> StepResult:
+    return next(s for s in report.slots[0].steps if s.step == "dated_page")
+
+
+@pytest.mark.parametrize(
+    "days,expected_range,listed",
+    [
+        (SEVERAL_DAYS, ("2026-10-02", "2026-10-05"), 3),
+        (["2026-10-06", "2026-10-05", "2026-09-30"], ("2026-10-05",) * 2, 1),
+        (["2026-10-06", "2026-09-30"], ("2026-09-30",) * 2, 1),
+        (["2026-10-06"], ("2026-10-06",) * 2, 1),
+    ],
+)
+def test_the_date_check_passes_on_a_filtered_list_and_reports_counts_only(
+    days: list[str], expected_range: tuple[str, str], listed: int
+) -> None:
+    fixture = DatedInbox(days, BOTH_DATES)
+    report = run_release(fixture)
+    assert report.passed, report.problems
+    assert fixture.ranges() == [expected_range] * len(report.slots)
+    step = dated_step(report)
+    assert step.coverage is Coverage.POPULATED
+    assert dict(step.facts) == {"total": listed, "items": listed}
+    assert not any(day in render_json(report) for day in days)
+
+
+@pytest.mark.parametrize(
+    "days,honoured",
+    [
+        (SEVERAL_DAYS, set()),
+        (SEVERAL_DAYS, {"sDate"}),
+        (SEVERAL_DAYS, {"eDate"}),
+        (["2026-10-06", "2026-09-30"], set()),
+        # Why: the first page then shows one day only.
+        (["2026-10-06"] * 10 + ["2026-09-30"], set()),
+    ],
+)
+def test_the_date_check_fails_on_a_list_that_ignores_a_date(
+    days: list[str], honoured: set[str]
+) -> None:
+    report = run_release(DatedInbox(days, honoured))
+    step = dated_step(report)
+    assert (step.status, step.kind) == (Status.FAILED, "message_outside_range")
+    assert "slot 0 dated_page: message_outside_range" in report.problems
+
+
+def test_no_message_in_the_range_is_empty_and_not_a_failure() -> None:
+    fixture = DatedInbox([], BOTH_DATES)
+    report = run_release(fixture)
+    step = dated_step(report)
+    assert (step.status, step.coverage) == (Status.OK, Coverage.EMPTY)
+    assert dict(step.facts) == {"total": 0, "items": 0}
+    assert fixture.ranges()[0] == (TODAY.isoformat(), TODAY.isoformat())
+
+
+@pytest.mark.parametrize("lost", [{"start": None}, {"end": None}], ids=["start", "end"])
+def test_the_date_check_fails_when_the_page_does_not_record_the_range(
+    monkeypatch: pytest.MonkeyPatch, lost: dict[str, Any]
+) -> None:
+    read = AccountClient.modern_messages_page
+
+    @wraps(read)
+    async def forgetful(*args: Any, **kwargs: Any) -> Any:
+        return replace(await read(*args, **kwargs), **lost)
+
+    monkeypatch.setattr(AccountClient, "modern_messages_page", forgetful)
+    report = run_release(DatedInbox(SEVERAL_DAYS, BOTH_DATES))
+    assert dated_step(report).kind == "range_not_recorded"
+
+
+def test_the_date_check_is_skipped_when_an_older_library_lacks_dates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read = AccountClient.modern_messages_page
+
+    async def undated(
+        client: AccountClient,
+        folder: MessageFolder,
+        *,
+        page_size: int = 10,
+        archived: bool = False,
+        correspondent: ModernCorrespondentReference | None = None,
+        unread_only: bool = False,
+        budget: RequestBudget | None = None,
+    ) -> ModernMessagesPage:
+        return await read(
+            client,
+            folder,
+            page_size=page_size,
+            archived=archived,
+            correspondent=correspondent,
+            unread_only=unread_only,
+            budget=budget,
+        )
+
+    monkeypatch.setattr(AccountClient, "modern_messages_page", undated)
+    fixture = DatedInbox(SEVERAL_DAYS, BOTH_DATES)
+    report = run_release(fixture)
+    assert report.passed, report.problems
+    assert dated_step(report).status is Status.SKIPPED
+    assert fixture.ranges() == []
 
 
 def test_a_wrong_identity_stops_the_slot_before_any_other_read() -> None:

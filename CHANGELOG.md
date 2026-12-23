@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.16.0 (2026-12-23) - Modern mailbox lists by date
+
+A minor release: the modern received, sent and archived received lists can be
+read for a date range. The new parameters are optional, and calls without
+dates send the same request as before. `grades()` is also stricter about text
+that no known layout puts in a behaviour point entry (#270).
 
 - Added: `modern_messages_page()` and `modern_messages()` accept `start=` and
   `end=` dates, so a caller can read only last week's messages (#152). Either
@@ -14,6 +19,12 @@
   fails the `grades()` read with `PARSE` instead of being skipped without a
   sign (#270). No known layout has such text; blank space and HTML comments there
   still read.
+- The `Justification` docstring says that a one-day entry can have no lessons,
+  so empty `lessons` does not mean a range (#273).
+- Release live check: the `release` profile has a new step, `dated_page`, that
+  reads the received list with a start and an end date. It fails when a listed
+  message lies outside them or the page does not record the range. An empty
+  result passes and is reported as empty (#275). The weekly profile is unchanged.
 
 ## 1.15.0 (2026-12-23) - Behaviour points without a tally
 

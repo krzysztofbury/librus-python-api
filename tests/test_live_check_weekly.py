@@ -92,11 +92,11 @@ def test_weekly_reads_the_calendar_month_of_the_run_day(
     assert (lessons_form["data1"], lessons_form["data2"]) == lessons
 
 
-def test_weekly_extends_release_and_ends_with_session_alive() -> None:
+def test_weekly_extends_release_without_dates_and_ends_with_session_alive() -> None:
     names = [c.name for c in WEEKLY.checks]
-    release = [c.name for c in RELEASE.checks]
-    assert names[: len(release) - 1] == release[:-1]
-    assert names[len(release) - 1 : -1] == WEEKLY_ONLY
+    shared = [c.name for c in RELEASE.checks if c.name != "dated_page"][:-1]
+    assert names[: len(shared)] == shared
+    assert names[len(shared) : -1] == WEEKLY_ONLY
     assert names[-1] == "session_alive"
 
 

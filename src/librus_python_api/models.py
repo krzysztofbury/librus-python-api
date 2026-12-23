@@ -672,8 +672,9 @@ class JustificationStatus(StrEnum):
 class Justification:
     """One e-Justifications entry a parent sent.
 
-    A period of several days has `start < end` and no lessons; a one-day entry
-    has `start == end` and the lesson numbers it names, in page order.
+    A period of several days has `start < end` and no lessons. A one-day entry
+    has `start == end` and the lesson numbers it names, in page order. It can
+    name none, so empty `lessons` does not mean a range; `start < end` does.
     """
 
     start: date = field(repr=False)
