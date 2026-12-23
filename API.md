@@ -331,13 +331,16 @@ from grades; no grade or summary type is reused.
 - `semester` is the period whose current-grade column holds the cell.
 - `tally` is the integer the cell shows. Whether it is the starting points or a
   running total is not established, so it is not interpreted, and `entries`
-  are never summed or compared with it.
+  are never summed or compared with it. It is `None` when the cell shows point
+  entries without a tally; up to 1.14.5 such a cell raised `ParseError`.
 - Each `BehaviourPointEntry(points, detail_id, category, day, metadata)` has its
   signed points, the ID of its behaviour detail link (recognised, never
   requested), its tooltip's unlabelled first line as `category`, `day` from
   `Data wystawienia`, and the labelled lines (`Zakres od`, `Zakres do`,
   `Data wystawienia`, `Dodał`, `Komentarz`) in `metadata`.
 - A cell with the tally alone has no entries. A page without points gives `()`.
+- Without a tally, every entry must name `Zakres od` and `Zakres do`; otherwise
+  its number could be a grade, and the read raises `ParseError`.
 - Any other tooltip label, a missing first line or date, other content beside
   the tally or a tally outside the behaviour row raises `ParseError`. Entries
   count toward the grade record bound (`LimitError`). A tally alone in a cell
