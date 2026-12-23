@@ -748,9 +748,10 @@ Modern list/content reads do not reconcile durable UNKNOWN send history.
   `INVALID_INPUT` before any request. Results and cursors record `start` and
   `end`; pass the same dates with a cursor, which never continues a list with
   other dates. The range works on the received, sent and archived received
-  lists. The archived sent list, and dates together with `correspondent` or
-  `unread_only`, raise `UNSUPPORTED_CAPABILITY`: whether Librus applies them
-  there is unknown.
+  lists; one date alone was observed only on the received list, on a parent
+  login, and is assumed to work elsewhere. The archived sent list, and dates
+  together with `correspondent` or `unread_only`, raise
+  `UNSUPPORTED_CAPABILITY`: whether Librus applies them there is unknown.
 - `modern_teacher_subjects(*, budget=None, max_age_seconds=0)` (1.2.0) returns
   `ModernTeacherSubjects`: `ModernTeacherSubject(teacher_identifier, subject)`
   pairs, one per subject a teacher teaches the student. Identical repeated rows

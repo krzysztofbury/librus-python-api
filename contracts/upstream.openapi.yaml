@@ -203,7 +203,7 @@ paths:
     get:
       operationId: modern_messages_received
       summary: Ordinary modern inbox summaries without opening content
-      description: Optional senderId (an ID from modern_senders) and unreadOnly=1 filter the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login, where each sender filter returned only that sender's messages. Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent and one student login. Dates together with senderId or unreadOnly were not observed and are not sent.
+      description: Optional senderId (an ID from modern_senders) and unreadOnly=1 filter the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login, where each sender filter returned only that sender's messages. Optional sDate and eDate (inclusive days) filter by date as the web app does; observed 2026-12-23, both together on one parent and one student login, and each alone on the parent login only. Dates together with senderId or unreadOnly were not observed and are not sent.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl
@@ -225,7 +225,7 @@ paths:
     get:
       operationId: modern_messages_sent
       summary: Ordinary modern sent summaries without opening content
-      description: Optional receiverId (an ID from modern_receivers) filters the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login. Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent login. Dates together with receiverId were not observed and are not sent.
+      description: Optional receiverId (an ID from modern_receivers) filters the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login. Optional sDate and eDate (inclusive days) filter by date as the web app does; observed 2026-12-23 with both together on one parent login. One date alone is accepted by the library but was not observed on this list. Dates together with receiverId were not observed and are not sent.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl
@@ -246,7 +246,7 @@ paths:
     get:
       operationId: modern_archive_messages_received
       summary: Archived modern inbox summaries without opening content
-      description: Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent login.
+      description: Optional sDate and eDate (inclusive days) filter by date as the web app does; observed 2026-12-23 with both together on one parent login. One date alone is accepted by the library but was not observed on this list.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl

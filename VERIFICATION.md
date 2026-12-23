@@ -7,7 +7,8 @@ in the Git history of this file.
 
 The owner's read-only look at the web mailbox recorded the `sDate`/`eDate`
 filter on the received (one parent, one student login), sent and archived
-received lists (one parent login); see `contracts/modern-messages.md`. The
+received lists (one parent login); one date alone was seen only on the received
+list of the parent login. See `contracts/modern-messages.md`. The
 library code (#152) was exercised offline only: loopback tests cover the wire
 query on every page of a listing, cursor binding, separate caching and
 rejection before I/O. No live run of the library's date range has been made.

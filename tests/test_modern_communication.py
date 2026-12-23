@@ -461,6 +461,7 @@ def test_correspondent_filter_uses_the_web_app_query_and_binds_the_cursor(
 
 
 FIRST_DAY, LAST_DAY = date(2026, 1, 5), date(2026, 1, 9)
+MIDDLE_DAY = date(2026, 1, 7)
 
 
 @pytest.mark.parametrize(
@@ -539,6 +540,8 @@ def test_a_cursor_never_continues_a_list_with_other_dates() -> None:
                 (ranged.next_cursor, {}),
                 (ranged.next_cursor, {"start": FIRST_DAY}),
                 (ranged.next_cursor, {"end": LAST_DAY}),
+                (ranged.next_cursor, {"start": MIDDLE_DAY, "end": LAST_DAY}),
+                (ranged.next_cursor, {"start": FIRST_DAY, "end": MIDDLE_DAY}),
                 (whole.next_cursor, {"start": FIRST_DAY, "end": LAST_DAY}),
             )
             for cursor, days in cases:
@@ -561,6 +564,8 @@ def test_cached_lists_are_kept_apart_by_their_dates() -> None:
                 {"start": FIRST_DAY},
                 {"end": FIRST_DAY},
                 {"start": FIRST_DAY, "end": LAST_DAY},
+                {"start": MIDDLE_DAY, "end": LAST_DAY},
+                {"start": FIRST_DAY, "end": MIDDLE_DAY},
             )
             for call in (client.modern_messages, client.modern_messages_page):
                 for days in ranges:
