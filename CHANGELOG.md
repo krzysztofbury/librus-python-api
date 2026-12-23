@@ -21,6 +21,10 @@ that no known layout puts in a behaviour point entry (#270).
   still read.
 - The `Justification` docstring says that a one-day entry can have no lessons,
   so empty `lessons` does not mean a range (#273).
+- Release live check: the `release` profile has a new step, `dated_page`, that
+  reads the received list with a start and an end date. It fails when a listed
+  message lies outside them or the page does not record the range. An empty
+  result passes and is reported as empty (#275). The weekly profile is unchanged.
 
 ## 1.15.0 (2026-12-23) - Behaviour points without a tally
 
