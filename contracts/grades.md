@@ -127,13 +127,15 @@ The behaviour row (`GRADE_MERGED_SUBJECTS`) may hold behaviour points in its
 current-grade cells: one tooltip span whose only content is an integer (the
 tally; its title is not interpreted), then optional point entries in grade
 boxes whose only child links to a behaviour-points detail
-(`BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX`) with a signed integer label. Their
-tooltips open with an unlabelled line and use `Data wystawienia`, not `Data`.
-Points are not grades: such a cell adds no grade records. Any other content
-beside the points tooltip, the points tooltip outside the behaviour row, or
-point entries in a cell spanning both periods' current-grade columns fails.
-Behaviour cells
-without a points tooltip keep the ordinary grade rules. Observed offline on
+(`BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX`) with a signed integer label. A cell
+with entries may omit the tally span (see below). The entry tooltips open with
+an unlabelled line and use `Data wystawienia`, not `Data`. Points are not grades:
+such a cell adds no grade records. Any other content beside the points tooltip
+and the entries, the points tooltip outside the behaviour row, or point entries
+in a cell spanning both periods' current-grade columns fails. Behaviour cells
+without a points tooltip keep the ordinary grade rules, except a cell with a
+grade box that links to a behaviour-points detail with an integer label: it is
+read as points without a tally. Observed offline on
 2026-10-18 in two schools' pages, one with a tally and entries and one with a
 tally alone. On 2026-11-13 none of the owner's four logins, nor one browser
 session, showed behaviour points, so the guarded live gate stays pending.

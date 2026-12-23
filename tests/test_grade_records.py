@@ -178,6 +178,22 @@ def test_a_tally_alone_is_an_item_without_entries() -> None:
     assert records.behaviour_points == (BehaviourPoints(1, 120, ()),)
 
 
+def test_a_tallied_entry_needs_no_range_labels() -> None:
+    # Why: only an entry without a tally must name its range.
+    tooltip = BEHAVIOUR_TOOLTIP.replace("<br/>Zakres od: 1<br/>Zakres do: 5", "")
+    cell = behaviour_points("50", behaviour_box("+5", "11", tooltip))
+    records = parse_grade_records(_with_behaviour(cell, "-"))
+    remark = (
+        ("Data wystawienia", "2026-09-21"),
+        ("Dodał", "Teacher Fixture"),
+        ("Komentarz", "Fixture remark"),
+    )
+    entry = BehaviourPointEntry(
+        5, "11", "fixture points category(+5)", date(2026, 9, 21), remark
+    )
+    assert records.behaviour_points == (BehaviourPoints(1, 50, (entry,)),)
+
+
 def test_point_entries_without_a_tally_are_an_item_with_no_tally() -> None:
     # Why: one school's behaviour cell holds unsigned entries and no tally span.
     cell = "\n" + behaviour_box("3", "11") + " \n" + behaviour_box("2", "12") + " "
