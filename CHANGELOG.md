@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added: `modern_messages_page()` and `modern_messages()` accept `start=` and
+  `end=` dates, so a caller can read only last week's messages (#152). Either
+  may be given alone, both days are included, and totals are those of the
+  filtered list. Pages, collections and cursors record the dates, and a cursor
+  never continues a list with other dates. The range works on the received, sent
+  and archived received lists. The archived sent list, and dates together with
+  `correspondent` or `unread_only`, raise `UNSUPPORTED_CAPABILITY`: they were
+  never observed. Calls without dates send the same request as before.
 - Changed: text beside the link inside a behaviour point entry's grade box now
   fails the `grades()` read with `PARSE` instead of being skipped without a
   sign (#270). No known layout has such text; blank space and HTML comments there

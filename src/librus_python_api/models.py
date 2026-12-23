@@ -478,6 +478,8 @@ class ModernMessagesPage:
     unread_only: bool = False
     # Why: the upstream archivingInProgress flag, sent only for archive listings.
     archiving_in_progress: bool | None = None
+    start: date | None = None
+    end: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -493,6 +495,8 @@ class ModernMessagesCursor:
     archived: bool = False
     correspondent: str | None = field(default=None, repr=False)
     unread_only: bool = False
+    start: date | None = None
+    end: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -510,6 +514,8 @@ class ModernMessages:
     unread_only: bool = False
     # Why: the upstream archivingInProgress flag, sent only for archive listings.
     archiving_in_progress: bool | None = None
+    start: date | None = None
+    end: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

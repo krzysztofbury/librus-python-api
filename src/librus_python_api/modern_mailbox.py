@@ -4,7 +4,7 @@ import hashlib
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from librus_python_api.config import (
@@ -350,9 +350,17 @@ def validate_selection(
     archived: bool = False,
     correspondent: str | None = None,
     unread_only: bool = False,
+    start: date | None = None,
+    end: date | None = None,
 ) -> None:
     modern_mailbox_query(
-        folder, 1, page_size, correspondent=correspondent, unread_only=unread_only
+        folder,
+        1,
+        page_size,
+        correspondent=correspondent,
+        unread_only=unread_only,
+        start=start,
+        end=end,
     )
     if type(archived) is not bool:
         raise LibrusError(ErrorKind.INVALID_INPUT)
@@ -371,6 +379,8 @@ def validate_selection(
         or cursor.archived is not archived
         or cursor.correspondent != correspondent
         or cursor.unread_only is not unread_only
+        or cursor.start != start
+        or cursor.end != end
         or cursor.page_size != page_size
         or type(cursor.offset) is not int
         or not 0 <= cursor.offset < page_size
@@ -401,6 +411,8 @@ async def collect(
     archived: bool = False,
     correspondent: str | None = None,
     unread_only: bool = False,
+    start: date | None = None,
+    end: date | None = None,
 ) -> tuple[
     tuple[ModernMessageSummary, ...],
     int,
@@ -418,6 +430,8 @@ async def collect(
         archived,
         correspondent,
         unread_only,
+        start,
+        end,
     )
     page = cursor.page if cursor else 1
     offset = cursor.offset if cursor else 0
@@ -474,6 +488,8 @@ async def collect(
                         archived,
                         correspondent,
                         unread_only,
+                        start,
+                        end,
                     ),
                     "item_limit",
                 )
@@ -501,6 +517,8 @@ async def collect(
                     archived,
                     correspondent,
                     unread_only,
+                    start,
+                    end,
                 ),
                 "item_limit" if len(items) >= limit else "page_limit",
             )

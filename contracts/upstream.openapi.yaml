@@ -203,7 +203,7 @@ paths:
     get:
       operationId: modern_messages_received
       summary: Ordinary modern inbox summaries without opening content
-      description: Optional senderId (an ID from modern_senders) and unreadOnly=1 filter the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login, where each sender filter returned only that sender's messages.
+      description: Optional senderId (an ID from modern_senders) and unreadOnly=1 filter the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login, where each sender filter returned only that sender's messages. Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent and one student login. Dates together with senderId or unreadOnly were not observed and are not sent.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl
@@ -216,6 +216,8 @@ paths:
         - {in: query, name: limit, required: true, schema: {type: integer, minimum: 1, maximum: 50}}
         - {in: query, name: senderId, required: false, schema: {type: string, pattern: '^[0-9]{1,64}$'}}
         - {in: query, name: unreadOnly, required: false, schema: {type: string, enum: ['1']}}
+        - {in: query, name: sDate, required: false, schema: {type: string, format: date}}
+        - {in: query, name: eDate, required: false, schema: {type: string, format: date}}
       responses:
         '200': {description: Bounded summaries and total count, content: {application/json: {schema: {type: object}}}}
         default: {$ref: '#/components/responses/Failure'}
@@ -223,7 +225,7 @@ paths:
     get:
       operationId: modern_messages_sent
       summary: Ordinary modern sent summaries without opening content
-      description: Optional receiverId (an ID from modern_receivers) filters the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login.
+      description: Optional receiverId (an ID from modern_receivers) filters the list exactly as the web app's filter panel does; observed 2026-10-06 on one parent login. Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent login. Dates together with receiverId were not observed and are not sent.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl
@@ -235,6 +237,8 @@ paths:
         - {in: query, name: page, required: true, schema: {type: integer, minimum: 1, maximum: 1000}}
         - {in: query, name: limit, required: true, schema: {type: integer, minimum: 1, maximum: 50}}
         - {in: query, name: receiverId, required: false, schema: {type: string, pattern: '^[0-9]{1,64}$'}}
+        - {in: query, name: sDate, required: false, schema: {type: string, format: date}}
+        - {in: query, name: eDate, required: false, schema: {type: string, format: date}}
       responses:
         '200': {description: Bounded sent summaries and total count, content: {application/json: {schema: {type: object}}}}
         default: {$ref: '#/components/responses/Failure'}
@@ -242,6 +246,7 @@ paths:
     get:
       operationId: modern_archive_messages_received
       summary: Archived modern inbox summaries without opening content
+      description: Optional sDate and eDate (inclusive days, either alone) filter by date as the web app does; observed 2026-12-23 on one parent login.
       security: [{ModernSessionCookies: []}]
       x-origin: messages
       x-upstream-origin: https://wiadomosci.librus.pl
@@ -252,6 +257,8 @@ paths:
       parameters:
         - {in: query, name: page, required: true, schema: {type: integer, minimum: 1, maximum: 1000}}
         - {in: query, name: limit, required: true, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {in: query, name: sDate, required: false, schema: {type: string, format: date}}
+        - {in: query, name: eDate, required: false, schema: {type: string, format: date}}
       responses:
         '200': {description: Bounded archived summaries and total count, content: {application/json: {schema: {type: object}}}}
         default: {$ref: '#/components/responses/Failure'}

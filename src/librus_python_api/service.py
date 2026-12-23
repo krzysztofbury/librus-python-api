@@ -67,6 +67,7 @@ from librus_python_api.config import (
     homework_form,
     homework_range_forms,
     message_page_form,
+    modern_date_query,
     modern_directory_query,
     modern_mailbox_query,
     recipient_form,
@@ -702,6 +703,8 @@ class AccountClient:
         archived: bool,
         correspondent: ModernCorrespondentReference | None = None,
         unread_only: bool = False,
+        start: date | None = None,
+        end: date | None = None,
     ) -> ModernMessagesPage:
         operation = _modern_mailbox_operation(folder, archived)
         items, total, fingerprint, in_progress = await self._page(
@@ -719,6 +722,8 @@ class AccountClient:
                 if correspondent is None
                 else correspondent.identifier,
                 unread_only=unread_only,
+                start=start,
+                end=end,
             ),
         )
         return ModernMessagesPage(
@@ -734,6 +739,8 @@ class AccountClient:
             correspondent,
             unread_only,
             in_progress,
+            start,
+            end,
         )
 
     def _modern_filter(
@@ -742,14 +749,23 @@ class AccountClient:
         archived: bool,
         correspondent: ModernCorrespondentReference | None,
         unread_only: bool,
+        start: date | None,
+        end: date | None,
     ) -> str | None:
-        """Validate list filters; they are observed for the current mailbox only."""
+        """Validate list filters; refuse lists and combinations never observed."""
+        dated = bool(modern_date_query(start, end))
         value = validate_modern_correspondent(correspondent, folder, self._alias)
         if type(archived) is not bool or type(unread_only) is not bool:
             raise LibrusError(ErrorKind.INVALID_INPUT)
         if unread_only and folder is not MessageFolder.RECEIVED:
             raise LibrusError(ErrorKind.INVALID_INPUT)
         if archived and (value is not None or unread_only):
+            raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
+        if dated and (
+            value is not None
+            or unread_only
+            or (archived and folder is MessageFolder.SENT)
+        ):
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
         return value
 
@@ -762,6 +778,8 @@ class AccountClient:
         archived: bool = False,
         correspondent: ModernCorrespondentReference | None = None,
         unread_only: bool = False,
+        start: date | None = None,
+        end: date | None = None,
         budget: RequestBudget | None = None,
         max_age_seconds: float = 0.0,
     ) -> ModernMessagesPage:
@@ -770,19 +788,31 @@ class AccountClient:
         ``archived`` lists the archive mailbox (earlier school years) instead.
         ``correspondent`` (from ``modern_correspondents``) and ``unread_only``
         (received folder) filter the current mailbox as the web app does.
+        ``start`` and ``end``, each optional and inclusive, filter by date; not
+        on the archived sent list nor together with the other two filters.
         """
         modern_mailbox_query(folder, page, page_size)
-        filter_id = self._modern_filter(folder, archived, correspondent, unread_only)
+        filter_id = self._modern_filter(
+            folder, archived, correspondent, unread_only, start, end
+        )
         operation = _modern_mailbox_operation(folder, archived)
 
         async def fetch(budget: RequestBudget, _: bool) -> ModernMessagesPage:
             await self._modern_ready(budget)
             return await self._modern_message_page(
-                folder, page, page_size, budget, archived, correspondent, unread_only
+                folder,
+                page,
+                page_size,
+                budget,
+                archived,
+                correspondent,
+                unread_only,
+                start,
+                end,
             )
 
         return await self._read(
-            (operation, "page", page, page_size, filter_id, unread_only),
+            (operation, "page", page, page_size, filter_id, unread_only, start, end),
             fetch,
             budget,
             max_age_seconds,
@@ -799,11 +829,15 @@ class AccountClient:
         archived: bool = False,
         correspondent: ModernCorrespondentReference | None = None,
         unread_only: bool = False,
+        start: date | None = None,
+        end: date | None = None,
         budget: RequestBudget | None = None,
         max_age_seconds: float = 0.0,
     ) -> ModernMessages:
         """Bounded modern collection with selection-bound continuation."""
-        filter_id = self._modern_filter(folder, archived, correspondent, unread_only)
+        filter_id = self._modern_filter(
+            folder, archived, correspondent, unread_only, start, end
+        )
         validate_modern_message_selection(
             folder,
             cursor,
@@ -814,6 +848,8 @@ class AccountClient:
             archived,
             filter_id,
             unread_only,
+            start,
+            end,
         )
         operation = _modern_mailbox_operation(folder, archived)
 
@@ -830,6 +866,8 @@ class AccountClient:
                     archived,
                     correspondent,
                     unread_only,
+                    start,
+                    end,
                 )
                 flags.append(result.archiving_in_progress)
                 return result
@@ -845,6 +883,8 @@ class AccountClient:
                 archived,
                 filter_id,
                 unread_only,
+                start,
+                end,
             )
             items, pages, duplicates, continuation, reason = result
             return ModernMessages(
@@ -860,6 +900,8 @@ class AccountClient:
                 correspondent,
                 unread_only,
                 any(flags) if archived else None,
+                start,
+                end,
             )
 
         return await self._read(
@@ -872,6 +914,8 @@ class AccountClient:
                 limit,
                 filter_id,
                 unread_only,
+                start,
+                end,
             ),
             fetch,
             budget,

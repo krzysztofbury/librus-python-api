@@ -739,8 +739,18 @@ Modern list/content reads do not reconcile durable UNKNOWN send history.
   reference for the same folder and login) and, for the received folder,
   `unread_only=True` (1.2.0). They send the web app's own `senderId`,
   `receiverId` and `unreadOnly` filters. Results and cursors record the filter,
-  and a cursor never continues a differently filtered list. Filters on the
+  and a cursor never continues a differently filtered list. These filters on the
   archive mailbox raise `UNSUPPORTED_CAPABILITY`; they were not observed there.
+- `modern_messages_page()` and `modern_messages()` also accept `start=` and
+  `end=` (`datetime.date`, not `datetime`). Each is optional, both days are
+  included, and `total_count` is that of the filtered list. They send the web
+  app's own `sDate` and `eDate` filters. A start after the end raises
+  `INVALID_INPUT` before any request. Results and cursors record `start` and
+  `end`; pass the same dates with a cursor, which never continues a list with
+  other dates. The range works on the received, sent and archived received
+  lists. The archived sent list, and dates together with `correspondent` or
+  `unread_only`, raise `UNSUPPORTED_CAPABILITY`: whether Librus applies them
+  there is unknown.
 - `modern_teacher_subjects(*, budget=None, max_age_seconds=0)` (1.2.0) returns
   `ModernTeacherSubjects`: `ModernTeacherSubject(teacher_identifier, subject)`
   pairs, one per subject a teacher teaches the student. Identical repeated rows
