@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Changed: text beside the link inside a behaviour point entry's grade box now
+  fails the `grades()` read with `PARSE` instead of being skipped without a
+  sign (#270). No known layout has such text; blank space and HTML comments there
+  still read.
+
 ## 1.15.0 (2026-12-23) - Behaviour points without a tally
 
 Thank you, @lukasz-wronski, for the report and the fix, with careful tests and

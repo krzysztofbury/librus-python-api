@@ -178,10 +178,12 @@ def test_a_tally_alone_is_an_item_without_entries() -> None:
     assert records.behaviour_points == (BehaviourPoints(1, 120, ()),)
 
 
+NO_RANGE_TOOLTIP = BEHAVIOUR_TOOLTIP.replace("<br/>Zakres od: 1<br/>Zakres do: 5", "")
+
+
 def test_a_tallied_entry_needs_no_range_labels() -> None:
     # Why: only an entry without a tally must name its range.
-    tooltip = BEHAVIOUR_TOOLTIP.replace("<br/>Zakres od: 1<br/>Zakres do: 5", "")
-    cell = behaviour_points("50", behaviour_box("+5", "11", tooltip))
+    cell = behaviour_points("50", behaviour_box("+5", "11", NO_RANGE_TOOLTIP))
     records = parse_grade_records(_with_behaviour(cell, "-"))
     remark = (
         ("Data wystawienia", "2026-09-21"),
@@ -218,6 +220,7 @@ def test_point_entries_without_a_tally_are_an_item_with_no_tally() -> None:
         behaviour_box(tooltip=BEHAVIOUR_TOOLTIP.replace("<br/>Zakres do: 5", "")),
         behaviour_box() + behaviour_grade_box(),
         behaviour_grade_box() + behaviour_box(),
+        behaviour_box("3", "11") + behaviour_box("2", "12", NO_RANGE_TOOLTIP),
         behaviour_box() + grade_box(),
         behaviour_box() + "Fixture text",
         "50 " + behaviour_box(),
@@ -229,6 +232,7 @@ def test_point_entries_without_a_tally_are_an_item_with_no_tally() -> None:
         "no-range-end",
         "points-then-symbol",
         "symbol-then-points",
+        "later-entry-without-range",
         "ordinary-grade",
         "text-after",
         "bare-number",
@@ -239,6 +243,45 @@ def test_point_entries_without_a_tally_are_an_item_with_no_tally() -> None:
 def test_point_entries_without_a_tally_fail_closed(cell: str) -> None:
     with pytest.raises(ParseError):
         parse_grade_records(_with_behaviour(cell, "-"))
+
+
+def _box_with(before: str = "", after: str = "") -> str:
+    """A point entry whose grade box holds more than its link."""
+    box = behaviour_box("2", "12")
+    return box.replace("<a ", f"{before}<a ").replace("</a>", f"</a>{after}")
+
+
+@pytest.mark.parametrize("tallied", [True, False], ids=["tally", "no-tally"])
+@pytest.mark.parametrize(
+    "box",
+    [
+        _box_with(before="Fixture text"),
+        _box_with(after="*"),
+        _box_with(before="<!-- Fixture -->Fixture text"),
+        _box_with(after="<!-- Fixture -->Fixture text"),
+    ],
+    ids=["before-link", "after-link", "comment-before", "comment-after"],
+)
+def test_text_beside_a_point_entrys_link_fails(box: str, tallied: bool) -> None:
+    boxes = behaviour_box("3", "11") + box
+    cell = behaviour_points(boxes=boxes) if tallied else boxes
+    with pytest.raises(ParseError):
+        parse_grade_records(_with_behaviour(cell, "-"))
+
+
+@pytest.mark.parametrize("tallied", [True, False], ids=["tally", "no-tally"])
+def test_blank_space_and_comments_beside_a_point_entrys_link_are_not_text(
+    tallied: bool,
+) -> None:
+    blank = "\n <!-- Fixture --> &#160;\n"
+
+    def read(box: str) -> tuple[BehaviourPoints, ...]:
+        cell = behaviour_points(boxes=box) if tallied else box
+        return parse_grade_records(_with_behaviour(cell, "-")).behaviour_points
+
+    padded = read(_box_with(blank, blank))
+    assert padded == read(_box_with())
+    assert [entry.points for entry in padded[0].entries] == [2]
 
 
 def test_point_entries_without_a_tally_outside_the_behaviour_row_fail() -> None:
