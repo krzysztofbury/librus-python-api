@@ -131,8 +131,10 @@ boxes whose only child links to a behaviour-points detail
 with entries may omit the tally span (see below). The entry tooltips open with
 an unlabelled line and use `Data wystawienia`, not `Data`. Points are not grades:
 such a cell adds no grade records. Any other content beside the points tooltip
-and the entries, the points tooltip outside the behaviour row, or point entries
-in a cell spanning both periods' current-grade columns fails. Behaviour cells
+and the entries, text beside the link in an entry's grade box (#270; no known
+layout or public client's sample has any), the points tooltip outside the
+behaviour row, or point entries in a cell spanning both periods' current-grade
+columns fails. Behaviour cells
 without a points tooltip keep the ordinary grade rules, except a cell with a
 grade box that links to a behaviour-points detail with an integer label: it is
 read as points without a tally. Observed offline on

@@ -402,14 +402,15 @@ def _behaviour_points(
 
     The cell holds one tooltip span showing an integer, the tally (its title
     is not interpreted), point entries linking to behaviour details, each with
-    its own tooltip, or both. Any other content beside them fails instead of
-    being skipped. The point table may show the same cell again: an equal item
-    is one item, a different one for the same period fails, and only an item
-    that is appended counts toward `GRADE_MAX_RECORDS`. A cell spanning both
-    periods (`period` None) holds no entries and is validated, not recorded:
-    its period would be a guess. A `repeated` behaviour row of the same table
-    adds the entries whose detail ID is new to an item with the same tally; a
-    different tally or a different entry under a known ID fails.
+    its own tooltip, or both. Any other content beside them, or beside the link
+    in an entry's grade box, fails instead of being skipped. The point table may
+    show the same cell again: an equal item is one item, a different one for the
+    same period fails, and only an item that is appended counts toward
+    `GRADE_MAX_RECORDS`. A cell spanning both periods (`period` None) holds no
+    entries and is validated, not recorded: its period would be a guess. A
+    `repeated` behaviour row of the same table adds the entries whose detail ID
+    is new to an item with the same tally; a different tally or a different
+    entry under a known ID fails.
 
     A cell may show point entries without a tally, which is then None. Each
     entry must then name its range (`config.BEHAVIOUR_POINT_RANGE_LABELS`),
@@ -452,6 +453,8 @@ def _behaviour_points(
             or len(anchors) != 1
             or anchors[0].tag != "a"
             or len(anchors[0])
+            or (box.text or "").strip()
+            or any((node.tail or "").strip() for node in box)
         ):
             raise LibrusError(ErrorKind.PARSE)
         entry = _behaviour_point_entry(anchors[0])
