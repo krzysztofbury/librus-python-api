@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: a behaviour (`Zachowanie`) cell that shows point entries without a
+  tally no longer fails every `grades()` read with `PARSE`. The entries are read
+  as behaviour points and `BehaviourPoints.tally` is `None`, so its type is now
+  `int | None`. A number without the points' range labels still fails.
 - Weekly live check: a `--record` run now fails when a login's `identity` step
   fails, instead of recording that login as unavailable coverage (#259).
 - The uv floor (`required-version`) drops from 0.13.12 to 0.13.7, the version

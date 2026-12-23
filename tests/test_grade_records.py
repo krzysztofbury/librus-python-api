@@ -178,6 +178,61 @@ def test_a_tally_alone_is_an_item_without_entries() -> None:
     assert records.behaviour_points == (BehaviourPoints(1, 120, ()),)
 
 
+def test_point_entries_without_a_tally_are_an_item_with_no_tally() -> None:
+    # Why: one school's behaviour cell holds unsigned entries and no tally span.
+    cell = "\n" + behaviour_box("3", "11") + " \n" + behaviour_box("2", "12") + " "
+    records = parse_grade_records(_with_behaviour(cell, " "))
+    (item,) = records.behaviour_points
+    assert (item.semester, item.tally) == (1, None)
+    assert [(e.points, e.detail_id, e.day) for e in item.entries] == [
+        (3, "11", date(2026, 9, 21)),
+        (2, "12", date(2026, 9, 21)),
+    ]
+    plain = parse_grade_records(_with_behaviour(" ", " "))
+    assert plain.behaviour_points == ()
+    assert (records.numeric, records.averages) == (plain.numeric, plain.averages)
+    later = parse_grade_records(_with_behaviour(" ", cell)).behaviour_points
+    assert later == (BehaviourPoints(2, None, item.entries),)
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [
+        behaviour_box(tooltip=BEHAVIOUR_TOOLTIP.replace("<br/>Zakres od: 1", "")),
+        behaviour_box(tooltip=BEHAVIOUR_TOOLTIP.replace("<br/>Zakres do: 5", "")),
+        behaviour_box() + behaviour_grade_box(),
+        behaviour_grade_box() + behaviour_box(),
+        behaviour_box() + grade_box(),
+        behaviour_box() + "Fixture text",
+        "50 " + behaviour_box(),
+        f"<b>{behaviour_box()}</b>",
+        behaviour_box().replace("</a>", "</a><a>1</a>"),
+    ],
+    ids=[
+        "no-range-start",
+        "no-range-end",
+        "points-then-symbol",
+        "symbol-then-points",
+        "ordinary-grade",
+        "text-after",
+        "bare-number",
+        "nested",
+        "second-link",
+    ],
+)
+def test_point_entries_without_a_tally_fail_closed(cell: str) -> None:
+    with pytest.raises(ParseError):
+        parse_grade_records(_with_behaviour(cell, "-"))
+
+
+def test_point_entries_without_a_tally_outside_the_behaviour_row_fail() -> None:
+    with pytest.raises(ParseError):
+        parse_grade_records(grades_html(first=behaviour_box()).encode())
+    row = _spanning_behaviour_row(behaviour_box())
+    with pytest.raises(ParseError):
+        parse_grade_records(grades_html(rows=row).encode())
+
+
 def _spanning_behaviour_row(cell: str) -> str:
     return (
         '<tr><td class="center micro screen-only"></td><td>Zachowanie</td>'

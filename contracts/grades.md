@@ -164,6 +164,18 @@ entries and its tally; a tally without entries in the window, like averages,
 stays outside. Notification identities come from grades only and do not
 change.
 
+The tally may be missing. One parent login's page (2026-12-23, read by its
+owner) has the standard behaviour row (spans 1, 1, 2, 1, 2, 3) whose first
+period cell holds only `grade-box positive-behaviour` boxes: an unsigned integer
+label, a behaviour detail link and the tooltip above with `Zakres od`,
+`Zakres do`, `Data wystawienia`, `Dodał` and, on most entries, `Komentarz`. Up
+to 1.14.5 the label failed the whole read as a grade symbol with digits. Such a
+cell is a `BehaviourPoints` item whose `tally` is `None`. Each entry must then
+name both range labels (`BEHAVIOUR_POINT_RANGE_LABELS`): an integer without them
+could be a grade, so it still fails, as does a cell that mixes points with
+grades or holds other text. An item without a tally equals only another without
+one when a repeated row or the point table shows the period again.
+
 A behaviour-row grade box that links to a behaviour detail with a grade symbol
 instead of an integer, such as `wz`, is a behaviour grade (1.8.3, issue #114 by
 @wiktorw). Its tooltip has the point entries' layout: an unlabelled first line
