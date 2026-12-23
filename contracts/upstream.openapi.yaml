@@ -953,7 +953,9 @@ paths:
         Behaviour points (1.10.0, #138): the behaviour row's tally span and
         point entries linking to /przegladaj_oceny/zachowanie_szczegoly/<id>
         are read into a separate typed value, never grades; the detail pages
-        are recognised, never requested (no operation here).
+        are recognised, never requested (no operation here). A cell with
+        entries may omit the tally span; each entry must then name Zakres od
+        and Zakres do.
         A long tooltip Komentarz is cut by Librus to about 100 characters and
         ends in an ellipsis; the record keeps that text and flags it
         (comment_truncated); grade_detail has the full comment.

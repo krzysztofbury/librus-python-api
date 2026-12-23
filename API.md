@@ -353,8 +353,10 @@ from grades; no grade or summary type is reused.
   grade symbols (1.8.3) stay `NumericGrade`s. `inspect_page grades` reports
   `behaviour_points` and `behaviour_point_entries` counts.
 
-The layout comes from two schools' pages seen offline (2026-10-18); no live
-login with points was available. See [grades](contracts/grades.md).
+The layout comes from two schools' pages seen offline (2026-10-18) and, for
+entries without a tally, one parent login's page read by its owner
+(2026-12-23); no live login with points was available to the project. See
+[grades](contracts/grades.md).
 
 ### School-year archive (1.3.0)
 

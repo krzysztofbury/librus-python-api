@@ -401,8 +401,8 @@ def _behaviour_points(
     """Read a behaviour-points cell into `collection.behaviour`; not grades.
 
     The cell holds one tooltip span showing an integer, the tally (its title
-    is not interpreted), and point entries linking to behaviour details, each
-    with its own tooltip. Any other content next to the tally fails instead of
+    is not interpreted), point entries linking to behaviour details, each with
+    its own tooltip, or both. Any other content beside them fails instead of
     being skipped. The point table may show the same cell again: an equal item
     is one item, a different one for the same period fails, and only an item
     that is appended counts toward `GRADE_MAX_RECORDS`. A cell spanning both
