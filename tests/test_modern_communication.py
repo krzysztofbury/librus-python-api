@@ -577,22 +577,22 @@ def test_cached_lists_are_kept_apart_by_their_dates() -> None:
 
 
 @pytest.mark.parametrize(
-    "query",
+    "operation,query",
     [
-        {"sDate": "20260105"},
-        {"eDate": "2026-02-30"},
-        {"sDate": "2026-01-09", "eDate": "2026-01-05"},
-        {"sDate": "2026-01-05", "senderId": "502"},
-        {"eDate": "2026-01-05", "unreadOnly": "1"},
+        ("modern_messages_received", {"sDate": "20260105"}),
+        ("modern_messages_received", {"eDate": "2026-02-30"}),
+        ("modern_messages_received", {"sDate": "2026-01-09", "eDate": "2026-01-05"}),
+        ("modern_messages_received", {"sDate": "2026-01-05", "senderId": "502"}),
+        ("modern_messages_received", {"eDate": "2026-01-05", "unreadOnly": "1"}),
+        ("modern_archive_messages_sent", {"sDate": "2026-01-05"}),
+        ("modern_archive_messages_sent", {"eDate": "2026-01-05"}),
     ],
 )
 def test_the_transport_guard_allows_only_the_observed_date_queries(
-    query: dict[str, str],
+    operation: str, query: dict[str, str]
 ) -> None:
     with pytest.raises(LibrusError) as error:
-        validate_modern_query(
-            "modern_messages_received", query | {"page": "1", "limit": "10"}
-        )
+        validate_modern_query(operation, query | {"page": "1", "limit": "10"})
     assert error.value.kind is ErrorKind.INVALID_INPUT
 
 
