@@ -3,7 +3,7 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
-## Modern mailbox date range (2026-12-23, unreleased)
+## Modern mailbox date range, 1.16.0 preparation (2026-12-23)
 
 The owner's read-only look at the web mailbox recorded the `sDate`/`eDate`
 filter on the received (one parent, one student login), sent and archived
