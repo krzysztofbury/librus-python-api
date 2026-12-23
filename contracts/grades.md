@@ -127,13 +127,15 @@ The behaviour row (`GRADE_MERGED_SUBJECTS`) may hold behaviour points in its
 current-grade cells: one tooltip span whose only content is an integer (the
 tally; its title is not interpreted), then optional point entries in grade
 boxes whose only child links to a behaviour-points detail
-(`BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX`) with a signed integer label. Their
-tooltips open with an unlabelled line and use `Data wystawienia`, not `Data`.
-Points are not grades: such a cell adds no grade records. Any other content
-beside the points tooltip, the points tooltip outside the behaviour row, or
-point entries in a cell spanning both periods' current-grade columns fails.
-Behaviour cells
-without a points tooltip keep the ordinary grade rules. Observed offline on
+(`BEHAVIOUR_POINTS_DETAIL_PATH_PREFIX`) with a signed integer label. A cell
+with entries may omit the tally span (see below). The entry tooltips open with
+an unlabelled line and use `Data wystawienia`, not `Data`. Points are not grades:
+such a cell adds no grade records. Any other content beside the points tooltip
+and the entries, the points tooltip outside the behaviour row, or point entries
+in a cell spanning both periods' current-grade columns fails. Behaviour cells
+without a points tooltip keep the ordinary grade rules, except a cell with a
+grade box that links to a behaviour-points detail with an integer label: it is
+read as points without a tally. Observed offline on
 2026-10-18 in two schools' pages, one with a tally and entries and one with a
 tally alone. On 2026-11-13 none of the owner's four logins, nor one browser
 session, showed behaviour points, so the guarded live gate stays pending.
@@ -163,6 +165,18 @@ keeps an item when one of its entries is in the window, with only those
 entries and its tally; a tally without entries in the window, like averages,
 stays outside. Notification identities come from grades only and do not
 change.
+
+The tally may be missing. One parent login's page (2026-12-23, read by its
+owner) has the standard behaviour row (spans 1, 1, 2, 1, 2, 3) whose first
+period cell holds only `grade-box positive-behaviour` boxes: an unsigned integer
+label, a behaviour detail link and the tooltip above with `Zakres od`,
+`Zakres do`, `Data wystawienia`, `Dodał` and, on most entries, `Komentarz`. Up
+to 1.14.5 the label failed the whole read as a grade symbol with digits. Such a
+cell is a `BehaviourPoints` item whose `tally` is `None`. Each entry must then
+name both range labels (`BEHAVIOUR_POINT_RANGE_LABELS`): an integer without them
+could be a grade, so it still fails, as does a cell that mixes points with
+grades or holds other text. An item without a tally equals only another without
+one when a repeated row or the point table shows the period again.
 
 A behaviour-row grade box that links to a behaviour detail with a grade symbol
 instead of an integer, such as `wz`, is a behaviour grade (1.8.3, issue #114 by

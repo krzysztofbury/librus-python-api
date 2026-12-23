@@ -331,13 +331,16 @@ from grades; no grade or summary type is reused.
 - `semester` is the period whose current-grade column holds the cell.
 - `tally` is the integer the cell shows. Whether it is the starting points or a
   running total is not established, so it is not interpreted, and `entries`
-  are never summed or compared with it.
+  are never summed or compared with it. It is `None` when the cell shows point
+  entries without a tally; up to 1.14.5 such a cell raised `ParseError`.
 - Each `BehaviourPointEntry(points, detail_id, category, day, metadata)` has its
   signed points, the ID of its behaviour detail link (recognised, never
   requested), its tooltip's unlabelled first line as `category`, `day` from
   `Data wystawienia`, and the labelled lines (`Zakres od`, `Zakres do`,
   `Data wystawienia`, `Dodał`, `Komentarz`) in `metadata`.
 - A cell with the tally alone has no entries. A page without points gives `()`.
+- Without a tally, every entry must name `Zakres od` and `Zakres do`; otherwise
+  its number could be a grade, and the read raises `ParseError`.
 - Any other tooltip label, a missing first line or date, other content beside
   the tally or a tally outside the behaviour row raises `ParseError`. Entries
   count toward the grade record bound (`LimitError`). A tally alone in a cell
@@ -350,8 +353,10 @@ from grades; no grade or summary type is reused.
   grade symbols (1.8.3) stay `NumericGrade`s. `inspect_page grades` reports
   `behaviour_points` and `behaviour_point_entries` counts.
 
-The layout comes from two schools' pages seen offline (2026-10-18); no live
-login with points was available. See [grades](contracts/grades.md).
+The layout comes from two schools' pages seen offline (2026-10-18) and, for
+entries without a tally, one parent login's page read by its owner
+(2026-12-23); no live login with points was available to the project. See
+[grades](contracts/grades.md).
 
 ### School-year archive (1.3.0)
 
