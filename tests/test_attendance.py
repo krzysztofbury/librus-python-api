@@ -122,7 +122,7 @@ NOTICE_TEXT = "Usprawiedliwienie dodane za pomocą modułu"
             (("Dodał", "Fixture"), ("", NOTICE_TEXT + " fixture module")),
         ),
         (
-            "Temat zajęć: Fixture topic<br>Dodał: Fixture<br>one<br>: two",
+            "Temat zajęć: Fixture topic<br>Dodał: Fixture<br>one<br><b></b><br>: two",
             "Fixture topic",
             (("Dodał", "Fixture"), ("", "one"), ("", ": two")),
         ),
@@ -182,13 +182,21 @@ def test_a_repeated_date_period_or_excursion_flag_fails(line: str) -> None:
         parse_attendance(attendance_html(first=attendance_box(extra=extra)).encode())
 
 
-@pytest.mark.parametrize(("lines", "fails"), [(29, False), (30, True)])
+@pytest.mark.parametrize(
+    ("last_line", "fails"),
+    [
+        ("Fixture line", False),
+        (E_EXCUSE, False),
+        ("Fixture line<br>one more", True),
+        (E_EXCUSE + "<br>" + E_EXCUSE, True),
+    ],
+    ids=["line", "notice", "line-over", "notice-over"],
+)
 def test_kept_lines_count_against_the_metadata_field_bound(
-    lines: int, fails: bool
+    last_line: str, fails: bool
 ) -> None:
-    body = attendance_html(
-        first=attendance_box(extra="<br>".join(["Fixture line"] * lines))
-    ).encode()
+    extra = "<br>".join(["Fixture line"] * 28 + [last_line])
+    body = attendance_html(first=attendance_box(extra=extra)).encode()
     if fails:
         with pytest.raises(LimitError):
             parse_attendance(body)
@@ -196,10 +204,18 @@ def test_kept_lines_count_against_the_metadata_field_bound(
         assert len(parse_attendance(body).items[0].metadata) == 32
 
 
-def test_a_kept_line_obeys_the_rendered_value_bound() -> None:
-    body = attendance_html(first=attendance_box(extra="x" * 1025))
-    with pytest.raises(LimitError):
-        parse_attendance(body.encode())
+def test_the_rendered_value_bound_applies_to_each_line() -> None:
+    line = "x" * 1024
+    extra = f"Temat zajęć: {line}<br>{line}"
+    (row,) = parse_attendance(
+        attendance_html(first=attendance_box(extra=extra)).encode()
+    ).items
+    assert row.topic == f"{line}\n{line}"
+    for longer in (f"{extra}x", f"{line}x"):
+        with pytest.raises(LimitError):
+            parse_attendance(
+                attendance_html(first=attendance_box(extra=longer)).encode()
+            )
 
 
 def test_bold_tooltip_blocks_and_colons_in_topics_are_preserved() -> None:

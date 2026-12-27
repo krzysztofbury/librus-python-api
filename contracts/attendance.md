@@ -52,7 +52,7 @@ supported labels/layouts remain synthetic contracts, not populated qualification
 ## Bounds and owning proof
 
 - At most 2048 entries, 8192 tooltip/script characters, 32 metadata fields, 256 non-blank tooltip lines,
-  and 1024 characters per rendered metadata key/value or symbol.
+  and 1024 characters per symbol, metadata key or line of a metadata value.
 - Shared document byte/node/depth and parser-worker limits remain in force.
 - A 64-entry account result cache bounds fixed collections, numeric details, and
   subject-frequency selections. The lesson/subject collection maps (at most 4096

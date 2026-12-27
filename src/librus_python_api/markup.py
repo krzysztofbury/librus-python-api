@@ -106,7 +106,8 @@ def tooltip_fields(
     never continues. A repeatable label (`Poprawa oceny`) adds its value as
     one more line of the same field. With `extras`, a line that would fail as
     unlabelled or repeated is appended to it instead, as `("", line)` or
-    `(label, value)`, and counts as a field.
+    `(label, value)`; a line of markup alone is dropped, and the caller bounds
+    the number of fields and extras together.
     """
     if multiline is None:
         multiline = TOOLTIP_MULTILINE_LABELS
@@ -154,15 +155,15 @@ def tooltip_fields(
             result[key] = f"{result[key]}\n{value}"
             last = key
             continue
-        unexpected = not separator or not key or key in result
-        if unexpected and extras is None:
-            raise LibrusError(ErrorKind.PARSE)
-        if len(result) + len(extras or ()) == GRADE_MAX_METADATA_FIELDS:
-            raise LibrusError(ErrorKind.LIMIT)
-        if unexpected and extras is not None:
-            extras.append((key, value) if separator and key else ("", rendered))
+        if not separator or not key or key in result:
+            if extras is None:
+                raise LibrusError(ErrorKind.PARSE)
+            if rendered:
+                extras.append((key, value) if separator and key else ("", rendered))
             last = None
             continue
+        if len(result) == GRADE_MAX_METADATA_FIELDS:
+            raise LibrusError(ErrorKind.LIMIT)
         result[key] = value
         last = key
     return result
