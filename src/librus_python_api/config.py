@@ -880,6 +880,12 @@ ATTENDANCE_TOOLTIP_NOTICES = MappingProxyType(
         )
     }
 )
+# Why: one lesson topic spans lines when the teacher's text does (librus-mcp#222).
+ATTENDANCE_TOOLTIP_MULTILINE_LABELS = TOOLTIP_MULTILINE_LABELS | {"Temat zajęć"}
+# Why: a second value for one of these would make the typed field a guess.
+ATTENDANCE_TOOLTIP_UNIQUE_LABELS = frozenset(
+    {"Czy wycieczka", "Data", "Godzina lekcyjna"}
+)
 ATTENDANCE_MAX_RECORDS = 2048
 ATTENDANCE_MAX_WINDOW_DAYS = 371
 # Why: whole-school gateway collections resolve attendance metadata in two requests.

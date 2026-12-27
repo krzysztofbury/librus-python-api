@@ -473,7 +473,9 @@ school's login. See [gateway descriptive grades](contracts/grades.md#gateway-des
 - `attendance(view=AttendanceView.ALL)` returns `Attendance` with
   `AttendanceRecord`s (symbol, day, semester, type, teacher, period, excursion
   flag, topic, subject, numeric `detail_id`, tooltip metadata) and the semesters
-  shown. The view POST is never replayed (except once after Synergia's logged-out page, see [Errors](#errors)).
+  shown. A topic may span lines. `metadata` is every tooltip line in the form
+  `(label, value)`; the label is empty for an unlabelled line, and may repeat
+  (1.16.1): the typed field then has the first value. The view POST is never replayed (except once after Synergia's logged-out page, see [Errors](#errors)).
 - `attendance_window(start=None, end=None, view=AttendanceView.ALL)` filters the
   selected collection, with the same optional-date/370-day-difference rules.
   `AttendanceWindow.view` records the selection.

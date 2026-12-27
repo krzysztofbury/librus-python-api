@@ -9,12 +9,12 @@ The owner's read-only look at the web mailbox recorded the `sDate`/`eDate`
 filter on the received (one parent, one student login), sent and archived
 received lists (one parent login); one date alone was seen only on the received
 list of the parent login. See `contracts/modern-messages.md`. The
-library code (#152) was exercised offline only: loopback tests cover the wire
-query on every page of a listing, cursor binding, separate caching and
-rejection before I/O. No live run of the library's date range has been made.
+library code (#152) has loopback tests for the wire query on every page of a
+listing, cursor binding, separate caching and rejection before I/O.
 
-The `release` live-check profile now has a step for it, `dated_page` (#275),
-tested offline only and **not yet run against Librus**. For each login it makes
+The `release` live-check profile has a step for it, `dated_page` (#275). On
+2026-12-23 it ran on the 1.16.0 wheel and returned messages on all four logins,
+fewer than the whole received list and none outside the dates. For each login it makes
 one request for the received list with both dates, taken from the days on the
 received page the run has already read, so that known messages lie outside the
 range when that page shows two or more days. It fails when a listed message lies

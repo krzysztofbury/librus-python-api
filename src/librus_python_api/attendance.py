@@ -11,7 +11,9 @@ from librus_python_api.config import (
     ATTENDANCE_EMPTY_MARKERS,
     ATTENDANCE_MAX_RECORDS,
     ATTENDANCE_SEMESTER_LABELS,
+    ATTENDANCE_TOOLTIP_MULTILINE_LABELS,
     ATTENDANCE_TOOLTIP_NOTICES,
+    ATTENDANCE_TOOLTIP_UNIQUE_LABELS,
     GRADE_MAX_METADATA_LENGTH,
     GRADE_MAX_VALUE_LENGTH,
 )
@@ -29,24 +31,29 @@ def _entry(element: html.HtmlElement, semester: Literal[1, 2]) -> AttendanceReco
     title = element.get("title", "")
     if len(title) > GRADE_MAX_METADATA_LENGTH:
         raise LibrusError(ErrorKind.LIMIT)
-    # Why: a known Librus notice is a whole line; other unlabelled lines still fail.
+    # Why: a known Librus notice is a whole line, wherever it stands.
     notices: list[tuple[str, str]] = []
     lines = []
     for line in re.split(r"<br\s*/?>|\n", title, flags=re.I):
         notice = ATTENDANCE_TOOLTIP_NOTICES.get(markup.tooltip_line(line))
-        if notice is None or notice in notices:
+        if notice is None:
             lines.append(line)
         else:
             notices.append(notice)
     title = "<br>".join(lines)
     holder = html.Element("span")
     holder.set("title", re.sub(r"</b>\s*(?=<b[ >])", "</b>\n", title, flags=re.I))
-    fields = markup.tooltip_fields(holder)
+    extras: list[tuple[str, str]] = []
+    fields = markup.tooltip_fields(
+        holder, multiline=ATTENDANCE_TOOLTIP_MULTILINE_LABELS, extras=extras
+    )
+    metadata = (*fields.items(), *extras, *notices)
     if any(
-        max(len(key), len(value)) > GRADE_MAX_VALUE_LENGTH
-        for key, value in fields.items()
+        max(len(key), len(value)) > GRADE_MAX_VALUE_LENGTH for key, value in metadata
     ):
         raise LibrusError(ErrorKind.LIMIT)
+    if any(key in ATTENDANCE_TOOLTIP_UNIQUE_LABELS for key, _ in extras):
+        raise LibrusError(ErrorKind.PARSE)
     period = fields.get("Godzina lekcyjna")
     if period is not None and not re.fullmatch(r"[0-9]{1,2}", period):
         raise LibrusError(ErrorKind.PARSE)
@@ -67,7 +74,7 @@ def _entry(element: html.HtmlElement, semester: Literal[1, 2]) -> AttendanceReco
         fields.get("Temat zajęć"),
         fields.get("Lekcja"),
         markup.attendance_detail_id(element),
-        (*fields.items(), *notices),
+        metadata,
     )
 
 
