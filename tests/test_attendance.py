@@ -104,18 +104,118 @@ def test_an_e_excuse_notice_is_kept_as_metadata() -> None:
     )
 
 
+OTHER_NOTICE = E_EXCUSE.replace("e-Usprawiedliwienia", "fixture module")
+NOTICE_TEXT = "Usprawiedliwienie dodane za pomocą modułu"
+
+
 @pytest.mark.parametrize(
-    "extra",
+    ("extra", "topic", "kept"),
     [
-        E_EXCUSE.replace("e-Usprawiedliwienia", "fixture module"),
-        E_EXCUSE + "<br>" + E_EXCUSE,
-        "Fixture unlabelled line",
+        (
+            "Temat zajęć: Fixture topic<br>second line\nthird: line<br>Dodał: Fixture",
+            "Fixture topic\nsecond line\nthird: line",
+            (("Dodał", "Fixture"),),
+        ),
+        (
+            "Temat zajęć: Fixture topic<br>Dodał: Fixture<br>" + OTHER_NOTICE,
+            "Fixture topic",
+            (("Dodał", "Fixture"), ("", NOTICE_TEXT + " fixture module")),
+        ),
+        (
+            "Temat zajęć: Fixture topic<br>Dodał: Fixture<br>one<br><b></b><br>: two",
+            "Fixture topic",
+            (("Dodał", "Fixture"), ("", "one"), ("", ": two")),
+        ),
+        (
+            "Temat zajęć: Fixture topic<br>Temat zajęć: Two<br>after<br>Dodał: Fixture",
+            "Fixture topic",
+            (("Dodał", "Fixture"), ("Temat zajęć", "Two"), ("", "after")),
+        ),
+        (
+            "Temat zajęć: Fixture topic<br>Rodzaj: Fixture excuse",
+            "Fixture topic",
+            (("Rodzaj", "Fixture excuse"),),
+        ),
+        (
+            f"Temat zajęć: Fixture topic<br>{E_EXCUSE}<br>{E_EXCUSE}",
+            "Fixture topic",
+            (("Usprawiedliwienie", "dodane za pomocą modułu e-Usprawiedliwienia"),) * 2,
+        ),
     ],
-    ids=["other-text", "twice", "unlabelled"],
+    ids=[
+        "wrapped-topic",
+        "other-notice",
+        "two-unlabelled",
+        "repeated-topic",
+        "repeated-type",
+        "notice-twice",
+    ],
 )
-def test_other_unlabelled_attendance_lines_still_fail(extra: str) -> None:
+def test_an_unexpected_tooltip_line_is_kept_and_the_entry_still_reads(
+    extra: str, topic: str, kept: tuple[tuple[str, str], ...]
+) -> None:
+    # Why: librus-mcp#222, one such line failed every attendance read of a login.
+    first = attendance_box(extra=extra) + attendance_box("sp", "2026-10-02")
+    row, other = parse_attendance(attendance_html(first=first).encode()).items
+    assert (row.symbol, row.day, other.day) == (
+        "nb",
+        date(2026, 10, 1),
+        date(2026, 10, 2),
+    )
+    assert (row.attendance_type, row.teacher) == ("Fixture absence", "Fixture Teacher")
+    assert row.topic == topic
+    assert row.metadata == (
+        ("Data", "2026-10-01"),
+        ("Rodzaj", "Fixture absence"),
+        ("Nauczyciel", "Fixture Teacher"),
+        ("Temat zajęć", topic),
+        *kept,
+    )
+
+
+@pytest.mark.parametrize(
+    "line", ["Data: 2026-10-01", "Godzina lekcyjna: 3", "Czy wycieczka: Nie"]
+)
+def test_a_repeated_date_period_or_excursion_flag_fails(line: str) -> None:
+    extra = f"Godzina lekcyjna: 3<br>Czy wycieczka: Nie<br>{line}"
     with pytest.raises(ParseError):
         parse_attendance(attendance_html(first=attendance_box(extra=extra)).encode())
+
+
+@pytest.mark.parametrize(
+    ("last_line", "fails"),
+    [
+        ("Fixture line", False),
+        (E_EXCUSE, False),
+        ("Fixture line<br>one more", True),
+        (E_EXCUSE + "<br>" + E_EXCUSE, True),
+    ],
+    ids=["line", "notice", "line-over", "notice-over"],
+)
+def test_kept_lines_count_against_the_metadata_field_bound(
+    last_line: str, fails: bool
+) -> None:
+    extra = "<br>".join(["Fixture line"] * 28 + [last_line])
+    body = attendance_html(first=attendance_box(extra=extra)).encode()
+    if fails:
+        with pytest.raises(LimitError):
+            parse_attendance(body)
+    else:
+        assert len(parse_attendance(body).items[0].metadata) == 32
+
+
+def test_the_rendered_value_bound_applies_to_each_line() -> None:
+    line = "x" * 1024
+    extra = f"Temat zajęć: {line}<br>{line}"
+    (row,) = parse_attendance(
+        attendance_html(first=attendance_box(extra=extra)).encode()
+    ).items
+    assert row.topic == f"{line}\n{line}"
+    for longer in (f"{extra}x", f"{line}x", f"{line}x: label"):
+        with pytest.raises(LimitError):
+            parse_attendance(
+                attendance_html(first=attendance_box(extra=longer)).encode()
+            )
 
 
 def test_bold_tooltip_blocks_and_colons_in_topics_are_preserved() -> None:

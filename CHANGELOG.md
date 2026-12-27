@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
+
+A patch release: attendance pages with an unexpected tooltip line read; the
+exported API and record fields are unchanged.
+
+Thank you, @michamalin-creator, for the report (librus-mcp#222).
+
+- Fixed: one attendance entry whose tooltip has a line without a known form no
+  longer fails every `attendance()` and `attendance_window()` read with
+  `PARSE` (#277). A lesson topic may span lines: `topic` then holds them all,
+  separated by newlines. Any other unlabelled line is kept in `metadata` as
+  `("", line)`. A repeated text label, such as a second `Rodzaj`, keeps its
+  first value in the typed field, and both lines are in `metadata`.
+- Changed: a line after `Temat zajęć` whose label the library does not know is
+  now part of `topic`, as `Komentarz` already works. It was a `metadata` pair
+  of its own.
+- Changed: in an attendance tooltip the 1024-character limit applies to each
+  line of a value, not to the whole value, and the limit of 32 entries in
+  `metadata` includes the e-Usprawiedliwienia notice.
+- A second `Data`, `Godzina lekcyjna` or `Czy wycieczka` in one tooltip still
+  fails the read: the date, period and excursion flag are never guessed.
+
 ## 1.16.0 (2026-12-23) - Modern mailbox lists by date
 
 A minor release: the modern received, sent and archived received lists can be

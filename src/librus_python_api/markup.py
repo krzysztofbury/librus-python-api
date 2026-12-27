@@ -90,6 +90,7 @@ def tooltip_fields(
     *,
     multiline: frozenset[str] | None = None,
     unknown_multiline: bool = False,
+    extras: list[tuple[str, str]] | None = None,
 ) -> dict[str, str]:
     """Parse a 'Label: value<br>' title attribute into unique labelled fields.
 
@@ -103,7 +104,10 @@ def tooltip_fields(
     starting with a known label is text unless the tooltip's closing run of
     known-label lines begins there. Otherwise a known label such as `Data`
     never continues. A repeatable label (`Poprawa oceny`) adds its value as
-    one more line of the same field.
+    one more line of the same field. With `extras`, a line that would fail as
+    unlabelled or repeated is appended to it instead, as `("", line)` or
+    `(label, value)`; one that renders empty is dropped, and the caller bounds
+    the number of fields and extras together.
     """
     if multiline is None:
         multiline = TOOLTIP_MULTILINE_LABELS
@@ -152,7 +156,12 @@ def tooltip_fields(
             last = key
             continue
         if not separator or not key or key in result:
-            raise LibrusError(ErrorKind.PARSE)
+            if extras is None:
+                raise LibrusError(ErrorKind.PARSE)
+            if rendered:
+                extras.append((key, value) if separator and key else ("", rendered))
+            last = None
+            continue
         if len(result) == GRADE_MAX_METADATA_FIELDS:
             raise LibrusError(ErrorKind.LIMIT)
         result[key] = value
