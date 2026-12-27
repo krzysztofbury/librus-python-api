@@ -211,7 +211,7 @@ def test_the_rendered_value_bound_applies_to_each_line() -> None:
         attendance_html(first=attendance_box(extra=extra)).encode()
     ).items
     assert row.topic == f"{line}\n{line}"
-    for longer in (f"{extra}x", f"{line}x"):
+    for longer in (f"{extra}x", f"{line}x", f"{line}x: label"):
         with pytest.raises(LimitError):
             parse_attendance(
                 attendance_html(first=attendance_box(extra=longer)).encode()

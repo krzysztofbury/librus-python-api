@@ -16,6 +16,9 @@ Thank you, @michamalin-creator, for the report (librus-mcp#222).
 - Changed: a line after `Temat zajęć` whose label the library does not know is
   now part of `topic`, as `Komentarz` already works. It was a `metadata` pair
   of its own.
+- Changed: in an attendance tooltip the 1024-character limit applies to each
+  line of a value, not to the whole value, and the limit of 32 entries in
+  `metadata` includes the e-Usprawiedliwienia notice.
 - A second `Data`, `Godzina lekcyjna` or `Czy wycieczka` in one tooltip still
   fails the read: the date, period and excursion flag are never guessed.
 

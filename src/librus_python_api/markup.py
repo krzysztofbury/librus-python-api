@@ -106,7 +106,7 @@ def tooltip_fields(
     never continues. A repeatable label (`Poprawa oceny`) adds its value as
     one more line of the same field. With `extras`, a line that would fail as
     unlabelled or repeated is appended to it instead, as `("", line)` or
-    `(label, value)`; a line of markup alone is dropped, and the caller bounds
+    `(label, value)`; one that renders empty is dropped, and the caller bounds
     the number of fields and extras together.
     """
     if multiline is None:
