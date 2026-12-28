@@ -432,6 +432,8 @@ RECORD = ["run", "--profile", "weekly", "--record"]
 
 @pytest.fixture
 def secrets_file(tmp_path: Path) -> Path:
+    if sys.platform == "win32":
+        pytest.skip("--secrets needs POSIX file modes")
     path = tmp_path / "secrets.json"
     records = [
         {"username": login, "password": FIXTURE_SECRET, "note": "marker-note"}
