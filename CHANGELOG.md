@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The deadline case of the schedule-event handoff test now moves the clock past
+  its deadline only after the response has reached the checkpoint, so a short
+  stall before dispatch no longer fails it (#281).
+
 ## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
 
 A patch release: attendance pages with an unexpected tooltip line read; the
