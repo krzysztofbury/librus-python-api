@@ -154,17 +154,13 @@ def test_invalid_payloads_fail_before_transport_or_authentication(
     fixture = SendFixture()
     fixture.origin = "http://localhost:8080"
     service = fixture.service()
+    arguments: dict[str, Any] = {
+        "recipients": (REF,),
+        "subject": "Fixture subject",
+        "body": "Fixture body",
+    }
     with pytest.raises(InvalidInputError):
-        service.account("student").prepare_send(
-            **(
-                {
-                    "recipients": (REF,),
-                    "subject": "Fixture subject",
-                    "body": "Fixture body",
-                }
-                | changes
-            )
-        )
+        service.account("student").prepare_send(**(arguments | changes))
     assert fixture.calls == []
 
 
