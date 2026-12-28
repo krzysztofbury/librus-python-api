@@ -5,6 +5,10 @@
 - The deadline case of the schedule-event handoff test now moves the clock past
   its deadline only after the response has reached the checkpoint, so a short
   stall before dispatch no longer fails it (#281).
+- `scripts.live_check run` takes `--accounts 0,1` to pick logins by their
+  position in the `--secrets` file, so the weekly profile runs on a file of more
+  than two accounts without a copy of it. Report slots keep the file position
+  (#280).
 
 ## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
 
