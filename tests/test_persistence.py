@@ -31,16 +31,12 @@ from tests.sending_support import SendFixture, acknowledgement
 
 
 def prepare(client: AccountClient, **changes: Any) -> SendAttempt:
-    return client.prepare_send(
-        **(
-            {
-                "recipients": (RecipientReference("101", "student", "nauczyciel"),),
-                "subject": "Original fixture subject",
-                "body": "Original fixture body",
-            }
-            | changes
-        )
-    )
+    arguments: dict[str, Any] = {
+        "recipients": (RecipientReference("101", "student", "nauczyciel"),),
+        "subject": "Original fixture subject",
+        "body": "Original fixture body",
+    }
+    return client.prepare_send(**(arguments | changes))
 
 
 def persisted(directory: Path) -> list[tuple[Any, ...]]:
