@@ -5,6 +5,7 @@ import base64
 import gzip
 import json
 import os
+import time
 from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
@@ -562,7 +563,7 @@ def test_unexpected_transport_error_is_redacted_and_diagnostic_is_failure() -> N
 
 @pytest.mark.parametrize("stage", ["cancel", "close", "deadline"])
 def test_received_response_handoff_survives_cancel_close_and_operation_deadline(
-    stage: str, tmp_path: Path
+    stage: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def scenario() -> None:
         async with rig() as (fixture, service):
@@ -578,13 +579,16 @@ def test_received_response_handoff_survives_cancel_close_and_operation_deadline(
                 await release.wait()
                 durable_write(tmp_path / "durable.payload", response.wire.body)
 
-            budget = RequestBudget(timeout_seconds=0.04 if stage == "deadline" else 2)
+            budget = RequestBudget(timeout_seconds=10 if stage == "deadline" else 2)
             task = asyncio.create_task(
                 client.consume_schedule_events(
-                    checkpoint=persist, allow_consume_events=True, budget=budget
+                    checkpoint=persist,
+                    allow_consume_events=True,
+                    checkpoint_timeout_seconds=30,
+                    budget=budget,
                 )
             )
-            await asyncio.wait_for(entered.wait(), 2)
+            await asyncio.wait_for(entered.wait(), 10)
             closer = None
             if stage == "cancel":
                 task.cancel()
@@ -593,7 +597,10 @@ def test_received_response_handoff_survives_cancel_close_and_operation_deadline(
             elif stage == "close":
                 closer = asyncio.create_task(service.aclose())
             else:
-                await asyncio.sleep(0.06)
+                # Why: passes the 10 s budget inside the 30 s checkpoint bound.
+                clock = time.monotonic
+                monkeypatch.setattr(time, "monotonic", lambda: clock() + 10)
+                await asyncio.sleep(0.01)
             await asyncio.sleep(0)
             assert not task.done() and service.snapshot().active == 1
             with pytest.raises(InvalidInputError):
