@@ -492,6 +492,24 @@ def test_only_the_picked_accounts_run_and_keep_their_file_position(
     assert rows == {str(position) for position in positions}
 
 
+def test_the_release_profile_takes_picked_accounts_up_to_its_own_limit(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+) -> None:
+    release = ["run", "--profile", "release", "--secrets", str(secrets_file)]
+    code, out, _, logins = run_cli(
+        monkeypatch,
+        capsys,
+        [*release, "--accounts", "1,2,3"],
+        tmp_path / "summary.md",
+    )
+    assert code == 0
+    assert logins == dict.fromkeys(FILE_LOGINS[1:], 1)
+    assert [slot["slot"] for slot in json.loads(out)["slots"]] == [1, 2, 3]
+
+
 MALFORMED = "--accounts needs file positions from 0, separated by commas"
 
 
