@@ -579,7 +579,7 @@ def test_received_response_handoff_survives_cancel_close_and_operation_deadline(
                 await release.wait()
                 durable_write(tmp_path / "durable.payload", response.wire.body)
 
-            budget = RequestBudget(timeout_seconds=10 if stage == "deadline" else 2)
+            budget = RequestBudget(timeout_seconds=10 if stage == "deadline" else 60)
             task = asyncio.create_task(
                 client.consume_schedule_events(
                     checkpoint=persist,
@@ -600,9 +600,9 @@ def test_received_response_handoff_survives_cancel_close_and_operation_deadline(
                 # Why: passes the 10 s budget inside the 30 s checkpoint bound.
                 clock = time.monotonic
                 monkeypatch.setattr(time, "monotonic", lambda: clock() + 10)
-                await asyncio.sleep(0.01)
-            await asyncio.sleep(0)
+            await asyncio.wait((task,), timeout=0.1)
             assert not task.done() and service.snapshot().active == 1
+            assert closer is None or not closer.done()
             with pytest.raises(InvalidInputError):
                 await client.consume_schedule_events(
                     checkpoint=persist, allow_consume_events=True
