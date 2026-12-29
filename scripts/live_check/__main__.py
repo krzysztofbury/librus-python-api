@@ -1,6 +1,8 @@
 """Read-only live check of an installed build. See RELEASE.md before any use.
 
     python -m scripts.live_check run --profile release --secrets FILE
+    python -m scripts.live_check run --profile weekly --record --secrets FILE
+        [--accounts 0,1]   (only these positions in the file, counted from 0)
     python -m scripts.live_check run --profile weekly --from-env --expectations FILE
     python -m scripts.live_check run --profile weekly --from-env --record
     python -m scripts.live_check identity --secrets FILE   (local only)
@@ -26,7 +28,13 @@ from pathlib import Path
 
 from librus_python_api import AccountCredentials, LibrusService, RequestBudget
 from scripts.live_check.checks import identity_key
-from scripts.live_check.credentials import MissingSecrets, from_environment, from_file
+from scripts.live_check.credentials import (
+    MissingSecrets,
+    SelectionRefused,
+    from_environment,
+    from_file,
+    pick,
+)
 from scripts.live_check.expectations import compare, load, record, record_problems
 from scripts.live_check.guard import guarded
 from scripts.live_check.profiles import PROFILES, RELEASE
@@ -44,6 +52,11 @@ def _parser() -> argparse.ArgumentParser:
     source = run.add_mutually_exclusive_group(required=True)
     source.add_argument("--secrets", type=Path)
     source.add_argument("--from-env", action="store_true")
+    run.add_argument(
+        "--accounts",
+        metavar="N[,N]",
+        help="positions in the --secrets file, counted from 0 (default: all)",
+    )
     mode = run.add_mutually_exclusive_group()
     mode.add_argument("--expectations", type=Path)
     mode.add_argument("--record", action="store_true")
@@ -95,10 +108,14 @@ def _run(
     profile = PROFILES[args.profile]
     if profile is not RELEASE and not (args.record or args.expectations):
         parser.error("weekly runs need --expectations or --record")
+    if args.from_env and args.accounts is not None:
+        parser.error("--accounts needs --secrets")
     if args.from_env:
         accounts, identities = from_environment(environ)
     else:
         accounts, identities = from_file(args.secrets), {}
+        if args.accounts is not None:
+            accounts = pick(accounts, args.accounts, limit=profile.max_accounts)
     commit = environ.get("GITHUB_SHA", "")
     report = asyncio.run(
         run_profile(
@@ -142,6 +159,10 @@ def main(
     except MissingSecrets as missing:
         print(json.dumps({"passed": False, "missing_secrets": list(missing.names)}))
         _early_summary(args, "missing secrets " + ", ".join(missing.names) + ".")
+        return 1
+    except SelectionRefused as refused:
+        print(json.dumps({"passed": False, "refused": refused.reason}))
+        _early_summary(args, refused.reason + ".")
         return 1
     except BaseException as error:  # noqa: BLE001 - only the class name may leave
         print(json.dumps({"passed": False, "crash": type(error).__name__}))

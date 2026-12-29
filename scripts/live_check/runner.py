@@ -15,6 +15,7 @@ from librus_python_api import (
 )
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from scripts.live_check.checks import Check, CheckFailed, Context
+from scripts.live_check.credentials import slot_position
 from scripts.live_check.guard import guarded
 from scripts.live_check.report import (
     AVAILABILITY_KINDS,
@@ -149,11 +150,12 @@ async def run_profile(
         transport_factory=transport,
     ) as service:
         run_started = time.monotonic()
-        for index, alias in enumerate(accounts):
+        for alias in accounts:
+            slot = slot_position(alias)
             left = profile.deadline_seconds - (time.monotonic() - run_started)
             if left <= 0:
                 skipped = [StepResult(c.name, Status.NOT_RUN) for c in profile.checks]
-                report.slots.append(SlotReport(index, 0, 0.0, skipped))
+                report.slots.append(SlotReport(slot, 0, 0.0, skipped))
                 continue
             budget = RequestBudget(
                 max_requests=profile.max_requests,
@@ -166,7 +168,7 @@ async def run_profile(
             steps = await run_slot(profile.checks, context, transport.violations)
             report.slots.append(
                 SlotReport(
-                    index,
+                    slot,
                     budget.requests_dispatched,
                     round(time.monotonic() - started, 1),
                     steps,

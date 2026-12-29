@@ -63,8 +63,9 @@ def run_release(
     fixture: CommunicationFixture,
     identities: dict[str, str] | None = None,
     profile: Profile = RELEASE,
+    first_slot: int = 0,
 ) -> Report:
-    report = run_fixture(profile, fixture, identities=identities)
+    report = run_fixture(profile, fixture, identities=identities, first_slot=first_slot)
     report.problems = release_problems(report)
     return report
 
@@ -361,8 +362,10 @@ def test_more_accounts_than_the_profile_allows_are_refused_before_any_request() 
 
 def test_an_exhausted_run_deadline_leaves_logins_not_run_without_requests() -> None:
     fixture = CommunicationFixture()
-    report = run_release(fixture, profile=replace(RELEASE, deadline_seconds=0))
+    expired = replace(RELEASE, deadline_seconds=0)
+    report = run_release(fixture, profile=expired, first_slot=2)
     assert fixture.logins == {}
+    assert [slot.slot for slot in report.slots] == [2, 3]
     for slot in report.slots:
         assert slot.requests == 0
         assert {s.status for s in slot.steps} == {Status.NOT_RUN}

@@ -42,6 +42,7 @@ def run_fixture(
     logins: tuple[str, ...] = ("student", "parent"),
     identities: dict[str, str] | None = None,
     today: date = TODAY,
+    first_slot: int = 0,
 ) -> Report:
     async def scenario() -> Report:
         fixture.aliases = logins
@@ -56,7 +57,7 @@ def run_fixture(
                     f"slot-{index}": AccountCredentials(
                         login=login, password=FIXTURE_SECRET
                     )
-                    for index, login in enumerate(logins)
+                    for index, login in enumerate(logins, start=first_slot)
                 },
                 today=today,
                 identities=identities,

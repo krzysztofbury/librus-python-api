@@ -19,7 +19,7 @@ from scripts.live_check.credentials import (
     from_environment,
     from_file,
 )
-from tests.http_support import serve
+from tests.http_support import FIXTURE_SECRET, serve
 from tests.live_check_support import TODAY, WeeklyFixture
 from tests.school_reads_support import ARCHIVE_LOADING, warning_html
 
@@ -423,3 +423,194 @@ def test_record_passes_when_signed_in_logins_differ_only_in_coverage(
     assert first["announcements"] == "populated"
     assert second["announcements"] == "unavailable"
     assert second["identity"] == "populated"
+
+
+FILE_LOGINS = tuple(f"marker-login-{index}" for index in range(4))
+MARKERS = ("marker-login", FIXTURE_SECRET, "marker-note")
+RECORD = ["run", "--profile", "weekly", "--record"]
+
+
+@pytest.fixture
+def secrets_file(tmp_path: Path) -> Path:
+    if sys.platform == "win32":
+        pytest.skip("--secrets needs POSIX file modes")
+    path = tmp_path / "secrets.json"
+    records = [
+        {"username": login, "password": FIXTURE_SECRET, "note": "marker-note"}
+        for login in FILE_LOGINS
+    ]
+    path.write_text(json.dumps({"accounts": records}))
+    path.chmod(0o600)
+    return path
+
+
+def run_cli(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    summary: Path,
+) -> tuple[int, str, str, dict[str, int]]:
+    """Exit code, stdout, summary and logins the server saw; checks the markers."""
+    fixture = WeeklyFixture()
+    monkeypatch.setattr(cli, "run_profile", loopback(fixture, FILE_LOGINS))
+    code = cli.main([*argv, "--summary", str(summary)], {})
+    out, err = capsys.readouterr()
+    written = summary.read_text()
+    summary.unlink()
+    assert not [m for m in MARKERS if m in out + err + written]
+    return code, out, written, dict(fixture.logins)
+
+
+def slots_of(out: str) -> tuple[list[int], list[str]]:
+    report, recorded = out.split("\n}\n", 1)
+    slots: list[dict[str, Any]] = json.loads(report + "\n}")["slots"]
+    return [slot["slot"] for slot in slots], list(json.loads(recorded)["slots"])
+
+
+@pytest.mark.parametrize(
+    "selection,positions",
+    [("0,1", [0, 1]), ("2,3", [2, 3]), (" 3 , 1 ", [1, 3]), ("2", [2])],
+)
+def test_only_the_picked_accounts_run_and_keep_their_file_position(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+    selection: str,
+    positions: list[int],
+) -> None:
+    code, out, written, logins = run_cli(
+        monkeypatch,
+        capsys,
+        [*RECORD, "--secrets", str(secrets_file), "--accounts", selection],
+        tmp_path / "summary.md",
+    )
+    assert code == 0
+    assert logins == {FILE_LOGINS[position]: 1 for position in positions}
+    assert slots_of(out) == (positions, [str(position) for position in positions])
+    rows = {line.split("|")[1].strip() for line in written.splitlines()[6:] if line}
+    assert rows == {str(position) for position in positions}
+
+
+def test_the_release_profile_takes_picked_accounts_up_to_its_own_limit(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+) -> None:
+    release = ["run", "--profile", "release", "--secrets", str(secrets_file)]
+    code, out, _, logins = run_cli(
+        monkeypatch,
+        capsys,
+        [*release, "--accounts", "1,2,3"],
+        tmp_path / "summary.md",
+    )
+    assert code == 0
+    assert logins == dict.fromkeys(FILE_LOGINS[1:], 1)
+    assert [slot["slot"] for slot in json.loads(out)["slots"]] == [1, 2, 3]
+
+
+MALFORMED = "--accounts needs file positions from 0, separated by commas"
+
+
+@pytest.mark.parametrize(
+    "selection,refusal",
+    [
+        ("4", "--accounts names a position the file does not have"),
+        ("0,4", "--accounts names a position the file does not have"),
+        ("1,1", "--accounts repeats a position"),
+        ("1,01", "--accounts repeats a position"),
+        ("0,1,2", "--accounts picks more accounts than the profile allows"),
+        ("", MALFORMED),
+        (" ", MALFORMED),
+        (",", MALFORMED),
+        ("0,", MALFORMED),
+        ("-1", MALFORMED),
+        ("0-1", MALFORMED),
+        ("\u00b2", MALFORMED),
+        ("marker-login-0", MALFORMED),
+    ],
+)
+def test_a_bad_selection_stops_before_any_request_with_fixed_text(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+    selection: str,
+    refusal: str,
+) -> None:
+    code, out, written, logins = run_cli(
+        monkeypatch,
+        capsys,
+        [*RECORD, "--secrets", str(secrets_file), "--accounts", selection],
+        tmp_path / "summary.md",
+    )
+    assert code == 1
+    assert json.loads(out) == {"passed": False, "refused": refusal}
+    assert written.startswith("## Live check: weekly failed")
+    assert refusal in written
+    assert logins == {}
+
+
+@pytest.mark.parametrize(
+    "content,crash",
+    [
+        ('{"accounts": [{"username": "marker-login-0"}]}', "KeyError"),
+        ('{"accounts": [{"username": "marker-login-0"', "JSONDecodeError"),
+    ],
+)
+def test_a_broken_secrets_file_shows_no_value_with_a_selection(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+    content: str,
+    crash: str,
+) -> None:
+    secrets_file.write_text(content)
+    code, out, _, logins = run_cli(
+        monkeypatch,
+        capsys,
+        [*RECORD, "--secrets", str(secrets_file), "--accounts", "0"],
+        tmp_path / "summary.md",
+    )
+    assert (code, logins) == (1, {})
+    assert json.loads(out) == {"passed": False, "crash": crash}
+
+
+def test_accounts_are_refused_with_environment_credentials(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        cli.main([*RECORD, "--from-env", "--accounts", "0"], {})
+    assert stopped.value.code == 2
+    assert "--accounts needs --secrets" in capsys.readouterr().err
+
+
+def test_a_readable_secrets_file_is_rejected_with_a_selection_too(
+    secrets_file: Path,
+) -> None:
+    secrets_file.chmod(0o640)
+    with pytest.raises(SystemExit, match="^Private credentials rejected$"):
+        cli.main([*RECORD, "--secrets", str(secrets_file), "--accounts", "0"], {})
+
+
+def test_without_a_selection_every_account_counts_against_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    secrets_file: Path,
+    tmp_path: Path,
+) -> None:
+    summary = tmp_path / "summary.md"
+    all_accounts = ["--secrets", str(secrets_file)]
+    code, out, _, logins = run_cli(
+        monkeypatch, capsys, [*RECORD, *all_accounts], summary
+    )
+    assert (code, logins) == (1, {})
+    assert json.loads(out) == {"passed": False, "crash": "ValueError"}
+
+    release = ["run", "--profile", "release", *all_accounts]
+    code, out, _, logins = run_cli(monkeypatch, capsys, release, summary)
+    assert code == 0
+    assert logins == dict.fromkeys(FILE_LOGINS, 1)
+    assert [slot["slot"] for slot in json.loads(out)["slots"]] == [0, 1, 2, 3]

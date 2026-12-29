@@ -108,12 +108,19 @@ needed, publish this library first, then pin it in `librus-mcp`.
    allowlisted reads (no message opens, sends or read-once routes) and reports
    statuses and counts only. The `release` profile covers messaging and
    session reads, not grades or other school reads: when the release changes
-   such a read, also run `--profile weekly --record` on the same wheel. It
-   allows two logins per run, so split the accounts into `0600` pair files in
-   scratch and delete them afterwards. A record run fails when a login's
-   `identity` step fails. Publish only if it passes, and record the summary
-   in the release notes. A failed step blocks publication; fix it in a new
-   version rather than publishing a version that failed.
+   such a read, also run the weekly profile on the same wheel. It allows two
+   logins per run, so pick them by their position in FILE, counted from 0, and
+   repeat until every account has run once. For a file of four accounts:
+
+   ```sh
+   ENV/bin/python -m scripts.live_check run --profile weekly --record --secrets FILE --accounts 0,1
+   ENV/bin/python -m scripts.live_check run --profile weekly --record --secrets FILE --accounts 2,3
+   ```
+
+   The slots in each report are those positions. A record run fails when a
+   login's `identity` step fails. Publish only if every run passes, and record
+   the summary in the release notes. A failed step blocks publication; fix it in
+   a new version rather than publishing a version that failed.
 5. Publish the GitHub Release, which starts publication:
    `gh release create vX.Y.Z --verify-tag --title "X.Y.Z - Summary" --notes-file FILE`.
    The summary is a few words from the changelog entry; the notes are that entry
