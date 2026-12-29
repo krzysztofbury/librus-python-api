@@ -3,6 +3,31 @@
 What has actually been run, and what has not. Earlier per-increment logs are
 in the Git history of this file.
 
+## Windows refused open, 1.16.2 preparation (2026-12-29)
+
+Since 1.16.1 the library code changed only in `_storage.py` and
+`_windows_filesystem.py` (#286), apart from `__version__`. The exported API and
+the upstream routes are unchanged.
+
+The evidence for the fix comes from refusals the tests make Windows produce (a
+handle that shares nothing, a read-only database). On the source of `main`
+before the fix, an earlier form of those tests failed with `CheckpointError` for
+the database, both ways, and for the journal, on all three Windows CI jobs
+(run 52496338798). With the fix, `main` CI run 52524370140 on 4236364 passed on
+all six jobs; each of the three Windows jobs (x64 with Python 3.13 and 3.14,
+ARM64 with 3.14) ran the full suite on the installed wheel. A probe of 7,200
+saves on Windows saw no refusal that a test had not provoked, and the one CI
+failure that started #286 was most likely a save that ran past its 5 s
+checkpoint limit (#287).
+
+`--accounts` of `scripts.live_check run` (#280) has offline tests only and has
+not been run against Librus.
+
+Still to run before publication: the read-only live check with the `release`
+profile on the installed 1.16.2 wheel, and the hosted release qualification of
+the tag. That profile does not save to disk, so it will not exercise the Windows
+fix. No school read changed, so the weekly profile is not part of this release.
+
 ## Modern mailbox date range, 1.16.0 preparation (2026-12-23)
 
 The owner's read-only look at the web mailbox recorded the `sDate`/`eDate`
