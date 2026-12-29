@@ -280,6 +280,8 @@ class _SQLiteStore:
             os.close(descriptor)
 
     def _check_sidecars(self, *, deadline: float) -> None:
+        # Why: a slow database open may have spent the budget the journal race needs.
+        deadline = max(deadline, time.monotonic() + _MINIMUM_OPEN_WAIT_SECONDS)
         for suffix in ("-journal", "-wal", "-shm"):
             if self._windows_directory is not None:
                 self._windows_directory.check_sidecar(

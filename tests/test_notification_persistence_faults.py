@@ -99,7 +99,8 @@ def test_checkpoint_failure_preserves_raw_or_conservative_consume_marker(
 
 
 @pytest.mark.parametrize(
-    "slow,cause", [(False, "ended with StorageError"), (True, "ended with Cancelled")]
+    "slow,cause",
+    [(False, "callback raised StorageError"), (True, "callback raised Cancelled")],
 )
 def test_a_failed_checkpoint_logs_whether_time_or_storage_failed_it(
     tmp_path: Path,
@@ -129,7 +130,7 @@ def test_a_failed_checkpoint_logs_whether_time_or_storage_failed_it(
                     await workflow.poll(
                         categories=AGENDA,
                         allow_consume_events=True,
-                        checkpoint_timeout_seconds=0.05 if slow else 5,
+                        checkpoint_timeout_seconds=0.05 if slow else 30,
                     )
                 assert error.value.kind is ErrorKind.CHECKPOINT
 

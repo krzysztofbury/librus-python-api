@@ -10,6 +10,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -447,9 +448,48 @@ def test_a_journal_deleted_during_the_sidecar_check_is_absent(
         pinned.close()
 
 
+def test_a_journal_deleted_after_a_slow_database_open_is_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from librus_python_api import _windows_filesystem as module
+
+    late = 0.0
+    clock = SimpleNamespace(monotonic=lambda: time.monotonic() + late, sleep=time.sleep)
+    real_check = module.WindowsDirectory.check_file
+    directory = tmp_path / "state"
+    journal = directory / "notifications.sqlite3-journal"
+    opens: list[str] = []
+
+    def racing(self: Any, name: str, maximum: int, **kwargs: Any) -> Any:
+        nonlocal late
+        opens.append(name)
+        if name == journal.name:
+            journal.unlink()
+            raise OSError("Windows filesystem operation failed")
+        identity = real_check(self, name, maximum, **kwargs)
+        journal.write_bytes(b"")
+        late += 100
+        return identity
+
+    async def scenario() -> None:
+        async with (
+            offline_service("http://127.0.0.1:9") as service,
+            NotificationStore(directory) as store,
+        ):
+            monkeypatch.setattr(_storage, "time", clock)
+            monkeypatch.setattr(module, "time", clock)
+            # Why: a busy disk can hold the test up for longer than the real minimum.
+            monkeypatch.setattr(_storage, "_MINIMUM_OPEN_WAIT_SECONDS", 20)
+            monkeypatch.setattr(module.WindowsDirectory, "check_file", racing)
+            await store.state(context=service.account("student").context)
+            assert journal.name in opens
+
+    asyncio.run(scenario())
+
+
 @contextmanager
 def refused_opens(path: Path, how: str) -> Iterator[None]:
-    """Make Windows itself refuse every other open of the path for writing."""
+    """Make Windows itself refuse any other open of the path for writing."""
     import win32con
     import win32file
 

@@ -32,7 +32,7 @@ def patient_checkpoints_that_log_their_failure(monkeypatch: pytest.MonkeyPatch) 
             try:
                 await callback()
             except BaseException as error:
-                ended = type(error).__name__
+                ended = f"raised {type(error).__name__}"
                 raise
 
         started = time.monotonic()
@@ -41,7 +41,7 @@ def patient_checkpoints_that_log_their_failure(monkeypatch: pytest.MonkeyPatch) 
         finally:
             if state.failed:
                 _LOGGER.warning(
-                    "checkpoint failed: callback ended with %s after %.2f s of %.2f s",
+                    "checkpoint failed: callback %s after %.2f s of %.2f s",
                     ended,
                     time.monotonic() - started,
                     seconds,

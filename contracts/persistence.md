@@ -43,9 +43,12 @@ POSIX (1.11.1). When Windows refuses to open the database or a sidecar (a sharin
 violation or access denied, for example while another program holds the file), the
 store tries again until the budget of that operation ends: `busy_timeout_seconds`,
 or `final_busy_timeout_seconds` for a save that follows an upstream side effect,
-and at least one second. A refusal that lasts longer fails as `STORAGE`. Only the
-open is repeated; an unsafe file is rejected at once. Retain database identity
-across operations: the volume serial and file ID from
+and at least one second. The sidecar check always has at least one second of its
+own, even when the steps before it used up the budget. A refusal that lasts longer
+fails as `STORAGE`. A file that opens but fails one of the checks above is rejected
+at once; one that access rights keep from opening looks like a short refusal and
+fails when the wait ends. Retain database identity across operations: the volume
+serial and file ID from
 `os.fstat`, which reads the 128-bit `FILE_ID_INFO`. The 64-bit index of
 `GetFileInformationByHandle` is not guaranteed unique on ReFS. ReFS has no
 8.3 short names and may simulate one with a link, which is a reparse point and
