@@ -5,6 +5,9 @@
 - The deadline case of the schedule-event handoff test now moves the clock past
   its deadline only after the response has reached the checkpoint, so a short
   stall before dispatch no longer fails it (#281).
+- The cancel and close cases of that test no longer give the operation a 2 s
+  budget that also had to cover admission and dispatch, and release the
+  checkpoint only after cancellation or close had time to reach it (#283).
 
 ## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
 
