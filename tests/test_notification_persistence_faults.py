@@ -5,6 +5,7 @@ import base64
 import json
 import sqlite3
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -95,6 +96,45 @@ def test_checkpoint_failure_preserves_raw_or_conservative_consume_marker(
                     assert fixture.calls_by_account == ["student"]
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "slow,cause", [(False, "ended with StorageError"), (True, "ended with Cancelled")]
+)
+def test_a_failed_checkpoint_logs_whether_time_or_storage_failed_it(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    slow: bool,
+    cause: str,
+) -> None:
+    async def scenario() -> None:
+        fixture = NotificationWorkflowFixture()
+        async with serve(fixture.app()) as origin:
+            fixture.origin = origin
+            async with (
+                fixture.service() as service,
+                NotificationStore(tmp_path / "state") as store,
+            ):
+
+                def fail(*args: Any) -> None:
+                    if slow:
+                        time.sleep(0.5)
+                    else:
+                        raise OSError("Original private fixture path")
+
+                monkeypatch.setattr(store, "_checkpoint", fail)
+                workflow = NotificationWorkflow(service.account("student"), store)
+                with pytest.raises(LibrusError) as error:
+                    await workflow.poll(
+                        categories=AGENDA,
+                        allow_consume_events=True,
+                        checkpoint_timeout_seconds=0.05 if slow else 5,
+                    )
+                assert error.value.kind is ErrorKind.CHECKPOINT
+
+    asyncio.run(scenario())
+    assert cause in caplog.text
 
 
 def test_other_context_write_lock_does_not_fail_post_consume_checkpoint(

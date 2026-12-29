@@ -39,8 +39,13 @@ tokens remain outside the isolation claim. This is not at-rest encryption.
 Database and existing sidecar handles reject reparse points, directories, non-disk
 objects, multiply linked files, unsafe ACLs and configured size overflow. A
 sidecar that another process's commit deletes during the check is absent, as on
-POSIX; one that stays and cannot be opened fails as `STORAGE` after about one
-second of bounded retries (1.11.1). Retain database identity across operations: the volume serial and file ID from
+POSIX (1.11.1). When Windows refuses to open the database or a sidecar (a sharing
+violation or access denied, for example while another program holds the file), the
+store tries again until the budget of that operation ends: `busy_timeout_seconds`,
+or `final_busy_timeout_seconds` for a save that follows an upstream side effect,
+and at least one second. A refusal that lasts longer fails as `STORAGE`. Only the
+open is repeated; an unsafe file is rejected at once. Retain database identity
+across operations: the volume serial and file ID from
 `os.fstat`, which reads the 128-bit `FILE_ID_INFO`. The 64-bit index of
 `GetFileInformationByHandle` is not guaranteed unique on ReFS. ReFS has no
 8.3 short names and may simulate one with a link, which is a reparse point and

@@ -471,15 +471,22 @@ def refused_opens(path: Path, how: str) -> Iterator[None]:
 @pytest.mark.parametrize(
     "suffix,how", [("", "unshared"), ("", "read_only"), ("-journal", "unshared")]
 )
-@pytest.mark.parametrize("lasting", [False, True])
+@pytest.mark.parametrize(
+    "budget,refused_seconds,saved", [(5, 2, True), (0.05, 0.3, True), (0.05, 15, False)]
+)
 def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
-    tmp_path: Path, suffix: str, how: str, lasting: bool
+    tmp_path: Path,
+    suffix: str,
+    how: str,
+    budget: float,
+    refused_seconds: float,
+    saved: bool,
 ) -> None:
     async def scenario() -> None:
         fixture = NotificationWorkflowFixture()
         fixture.body_hold = asyncio.Event()
         # Why: a refused open is waited for at least one second, whatever the limit.
-        limits = NotificationLimits(final_busy_timeout_seconds=0.05 if lasting else 5)
+        limits = NotificationLimits(final_busy_timeout_seconds=budget)
         directory = tmp_path / "state"
         async with serve(fixture.app()) as origin:
             fixture.origin = origin
@@ -498,10 +505,9 @@ def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
                 await asyncio.wait_for(fixture.pending.wait(), 5)
                 with refused_opens(directory / f"notifications.sqlite3{suffix}", how):
                     fixture.body_hold.set()
-                    done, _ = await asyncio.wait((task,), timeout=15 if lasting else 2)
-                    if lasting:
-                        assert done
-                if lasting:
+                    done, _ = await asyncio.wait((task,), timeout=refused_seconds)
+                    assert saved or done
+                if not saved:
                     with pytest.raises(CheckpointError) as error:
                         await task
                     assert str(error.value) == "checkpoint"
