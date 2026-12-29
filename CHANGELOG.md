@@ -1,25 +1,27 @@
 # Changelog
 
-## Unreleased
+## 1.16.2 (2026-12-29) - Windows saves wait out a refused open
 
-- The deadline case of the schedule-event handoff test now moves the clock past
-  its deadline only after the response has reached the checkpoint, so a short
-  stall before dispatch no longer fails it (#281).
-- The cancel and close cases of that test no longer give the operation a 2 s
-  budget that also had to cover admission and dispatch, and release the
-  checkpoint only after cancellation or close had time to reach it (#283).
-- `scripts.live_check run` takes `--accounts 0,1` to pick logins by their
-  position in the `--secrets` file, so the weekly profile runs on a file of more
-  than two accounts without a copy of it. Report slots keep the file position
-  (#280).
+A patch release: a save on Windows no longer fails because another program
+keeps the database closed for a moment; the exported API is unchanged.
+
 - Fixed (Windows): a save no longer fails because another program keeps the
   database closed to others for a moment. The store now tries a refused open
   again within the save's own time budget, for the database and its journal, so
   consumed schedule events are not left unresolved by it. A refusal that
   outlasts the budget still fails, and the file checks are unchanged (#286).
-- Tests that do not test the checkpoint time limit now allow 30 s for the save:
-  one commit can take over 5 s on a busy Windows disk. When a checkpoint fails in
-  a test, the log says whether time or storage failed it (#286).
+  A database that stays refused now fails after that wait instead of at once:
+  with the default limits, after 5 s for an acknowledgement and for the save of
+  consumed schedule events, of a notification batch or of a send outcome, and
+  after 1 s otherwise.
+- `scripts.live_check run` takes `--accounts 0,1` to pick logins by their
+  position in the `--secrets` file, so the weekly profile runs on a file of more
+  than two accounts without a copy of it. Report slots keep the file position
+  (#280).
+- Tests only: the schedule-event handoff test no longer fails after a short
+  stall before dispatch (#281, #283), and tests that do not test the checkpoint
+  time limit allow 30 s for the save, with the reason for a failed checkpoint in
+  the log (#286).
 
 ## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
 
