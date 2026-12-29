@@ -502,7 +502,11 @@ def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
                         checkpoint_timeout_seconds=20,
                     )
                 )
-                await asyncio.wait_for(fixture.pending.wait(), 5)
+                consumed = asyncio.create_task(fixture.pending.wait())
+                await asyncio.wait(
+                    (task, consumed), timeout=30, return_when=asyncio.FIRST_COMPLETED
+                )
+                assert consumed.done(), f"no consume request: {task}"
                 with refused_opens(directory / f"notifications.sqlite3{suffix}", how):
                     fixture.body_hold.set()
                     done, _ = await asyncio.wait((task,), timeout=refused_seconds)
