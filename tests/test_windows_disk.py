@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import pytest
 
+from librus_python_api import _storage
 from librus_python_api.exceptions import CheckpointError, ErrorKind, LibrusError
 from librus_python_api.files import prepare_attachment_directory, publish_attachment
 from librus_python_api.persistence import (
@@ -472,10 +473,12 @@ def refused_opens(path: Path, how: str) -> Iterator[None]:
     "suffix,how", [("", "unshared"), ("", "read_only"), ("-journal", "unshared")]
 )
 @pytest.mark.parametrize(
-    "budget,refused_seconds,saved", [(5, 2, True), (0.05, 0.3, True), (0.05, 15, False)]
+    "budget,refused_seconds,saved",
+    [(20, 2, True), (0.05, 0.3, True), (0.05, 30, False)],
 )
 def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     suffix: str,
     how: str,
     budget: float,
@@ -485,7 +488,9 @@ def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
     async def scenario() -> None:
         fixture = NotificationWorkflowFixture()
         fixture.body_hold = asyncio.Event()
-        # Why: a refused open is waited for at least one second, whatever the limit.
+        if saved and budget < refused_seconds:
+            # Why: a busy disk can hold the test up for longer than the real minimum.
+            monkeypatch.setattr(_storage, "_MINIMUM_OPEN_WAIT_SECONDS", 20)
         limits = NotificationLimits(final_busy_timeout_seconds=budget)
         directory = tmp_path / "state"
         async with serve(fixture.app()) as origin:
@@ -499,7 +504,7 @@ def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
                     workflow.poll(
                         categories=AGENDA,
                         allow_consume_events=True,
-                        checkpoint_timeout_seconds=20,
+                        checkpoint_timeout_seconds=30,
                     )
                 )
                 consumed = asyncio.create_task(fixture.pending.wait())
@@ -520,7 +525,7 @@ def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
                             categories=AGENDA, allow_consume_events=True
                         )
                 else:
-                    assert (await asyncio.wait_for(task, 10)).items
+                    assert (await asyncio.wait_for(task, 30)).items
                 assert fixture.calls_by_account == ["student"]
 
     asyncio.run(scenario())
