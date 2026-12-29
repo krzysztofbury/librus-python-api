@@ -11,8 +11,9 @@ keeps the database closed for a moment; the exported API is unchanged.
   consumed schedule events are not left unresolved by it. A refusal that
   outlasts the budget still fails, and the file checks are unchanged (#286).
   A database that stays refused now fails after that wait instead of at once:
-  with the default limits, after 1 s, or after 5 s for a save that follows an
-  upstream side effect.
+  with the default limits, after 5 s for an acknowledgement and for the save of
+  consumed schedule events, of a notification batch or of a send outcome, and
+  after 1 s otherwise.
 - `scripts.live_check run` takes `--accounts 0,1` to pick logins by their
   position in the `--secrets` file, so the weekly profile runs on a file of more
   than two accounts without a copy of it. Report slots keep the file position
