@@ -58,6 +58,7 @@ async def main() -> None:
                 batch = await workflow.poll(
                     categories=(NotificationCategory.AGENDA,),
                     allow_consume_events=True,
+                    checkpoint_timeout_seconds=30,
                     budget=RequestBudget(max_requests=6),
                 )
                 print(

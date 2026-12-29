@@ -12,6 +12,14 @@
   position in the `--secrets` file, so the weekly profile runs on a file of more
   than two accounts without a copy of it. Report slots keep the file position
   (#280).
+- Fixed (Windows): a save no longer fails because another program keeps the
+  database closed to others for a moment. The store now tries a refused open
+  again within the save's own time budget, for the database and its journal, so
+  consumed schedule events are not left unresolved by it. A refusal that
+  outlasts the budget still fails, and the file checks are unchanged (#286).
+- Tests that do not test the checkpoint time limit now allow 30 s for the save:
+  one commit can take over 5 s on a busy Windows disk. When a checkpoint fails in
+  a test, the log says whether time or storage failed it (#286).
 
 ## 1.16.1 (2026-12-27) - Attendance tooltips with an unexpected line
 

@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 import stat
 import sys
+import time
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -38,6 +39,7 @@ class _StorageLimits(_ValidatedConfig):
 _busy_timeout_seconds: contextvars.ContextVar[float | None] = contextvars.ContextVar(
     "_busy_timeout_seconds", default=None
 )
+_MINIMUM_OPEN_WAIT_SECONDS = 1.0
 
 _STORE_META_SCHEMA = """CREATE TABLE store_metadata (
     name TEXT PRIMARY KEY CHECK(name='context_salt'),
@@ -240,10 +242,13 @@ class _SQLiteStore:
         ):
             raise LibrusError(ErrorKind.STORAGE)
 
-    def _check_file(self, *, create: bool = False) -> None:
+    def _check_file(self, *, create: bool, deadline: float) -> None:
         if self._windows_directory is not None:
             identity = self._windows_directory.check_file(
-                self._filename, self._database_bytes, create=create
+                self._filename,
+                self._database_bytes,
+                create=create,
+                deadline=deadline,
             )
             if self._file_identity is not None and identity != self._file_identity:
                 raise LibrusError(ErrorKind.STORAGE)
@@ -274,11 +279,15 @@ class _SQLiteStore:
         finally:
             os.close(descriptor)
 
-    def _check_sidecars(self) -> None:
+    def _check_sidecars(self, *, deadline: float) -> None:
+        # Why: a slow database open may have spent the budget the journal race needs.
+        deadline = max(deadline, time.monotonic() + _MINIMUM_OPEN_WAIT_SECONDS)
         for suffix in ("-journal", "-wal", "-shm"):
             if self._windows_directory is not None:
                 self._windows_directory.check_sidecar(
-                    self._filename + suffix, self._database_bytes + 1024 * 1024
+                    self._filename + suffix,
+                    self._database_bytes + 1024 * 1024,
+                    deadline=deadline,
                 )
                 continue
             path = self._path.with_name(self._path.name + suffix)
@@ -305,16 +314,14 @@ class _SQLiteStore:
         connection = None
         kind: ErrorKind | None = None
         try:
-            self._check_directory()
-            self._check_file(create=initialise)
-            self._check_sidecars()
             busy_seconds = _busy_timeout_seconds.get()
-            connection = sqlite3.connect(
-                self._path,
-                timeout=self._storage_limits.busy_timeout_seconds
-                if busy_seconds is None
-                else busy_seconds,
-            )
+            if busy_seconds is None:
+                busy_seconds = self._storage_limits.busy_timeout_seconds
+            deadline = time.monotonic() + max(busy_seconds, _MINIMUM_OPEN_WAIT_SECONDS)
+            self._check_directory()
+            self._check_file(create=initialise, deadline=deadline)
+            self._check_sidecars(deadline=deadline)
+            connection = sqlite3.connect(self._path, timeout=busy_seconds)
             connection.execute("PRAGMA trusted_schema=OFF")
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute("PRAGMA synchronous=FULL")
