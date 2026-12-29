@@ -19,9 +19,9 @@ import winerror
 from librus_python_api.exceptions import ErrorKind, LibrusError
 
 _TRUSTED_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}
-# Why: a committing SQLite process deletes its journal, racing a sidecar open.
-_SIDECAR_ATTEMPTS = 40
-_SIDECAR_RETRY_SECONDS = 0.025
+_OPEN_RETRY_SECONDS = 0.025
+# Why: a scanner's or backup's handle can refuse an open that succeeds a moment later.
+_REFUSED_OPENS = {winerror.ERROR_ACCESS_DENIED, winerror.ERROR_SHARING_VIOLATION}
 _MAX_PATH_COMPONENTS = 128
 _OBJECT_AND_CONTAINER_INHERIT = 0x3
 _NO_PROPAGATE_INHERIT_ACE = 0x4
@@ -29,6 +29,10 @@ _FILE_ALL_ACCESS = 0x1F01FF
 _SE_DACL_PROTECTED = 0x1000
 _MAX_ACES = 16
 _ACL_FILESYSTEMS = {"NTFS", "REFS"}
+
+
+class _RefusedOpen(OSError):
+    """Windows refused to open an existing name, perhaps only for a moment."""
 
 
 def _call[T](operation: Callable[[], T]) -> T:
@@ -267,20 +271,27 @@ class WindowsDirectory:
             if create
             else win32con.OPEN_EXISTING
         )
-        handle = _call(
-            lambda: win32file.CreateFile(
+        attributes = (
+            _call(lambda: _attributes(self._user)) if create or exclusive else None
+        )
+        try:
+            handle = win32file.CreateFile(
                 str(self.path / name),
                 win32con.GENERIC_READ
                 | win32con.GENERIC_WRITE
                 | win32con.READ_CONTROL
                 | (win32con.DELETE if exclusive else 0),
                 win32con.FILE_SHARE_READ | win32con.FILE_SHARE_WRITE,
-                _attributes(self._user) if create or exclusive else None,
+                attributes,
                 disposition,
                 win32con.FILE_ATTRIBUTE_NORMAL | win32file.FILE_FLAG_OPEN_REPARSE_POINT,
                 None,
             )
-        )
+        except pywintypes.error as error:
+            refused = error.winerror in _REFUSED_OPENS
+            raise (_RefusedOpen if refused else OSError)(
+                "Windows filesystem operation failed"
+            ) from None
         detached = False
         try:
             _regular_file(handle, self._user, self._owner)
@@ -304,9 +315,22 @@ class WindowsDirectory:
                 handle.Close()
 
     def check_file(
-        self, name: str, maximum: int, *, create: bool = False
+        self,
+        name: str,
+        maximum: int,
+        *,
+        create: bool = False,
+        deadline: float = 0.0,
     ) -> tuple[int, int]:
-        descriptor = self.open_file(name, create=create)
+        """Check one file; only a refused open is retried, until `deadline`."""
+        while True:
+            try:
+                descriptor = self.open_file(name, create=create)
+                break
+            except _RefusedOpen:
+                if time.monotonic() >= deadline:
+                    raise
+            time.sleep(_OPEN_RETRY_SECONDS)
         try:
             status = os.fstat(descriptor)
             if status.st_size > maximum:
@@ -315,20 +339,20 @@ class WindowsDirectory:
         finally:
             os.close(descriptor)
 
-    def check_sidecar(self, name: str, maximum: int) -> None:
-        # Why: a private pinned parent shuts out other OS users; same-user is trusted.
-        for attempt in range(_SIDECAR_ATTEMPTS):
+    def check_sidecar(self, name: str, maximum: int, *, deadline: float) -> None:
+        # Why: another process's commit deletes its journal between lstat and open.
+        while True:
             try:
                 (self.path / name).lstat()
                 self.check_file(name, maximum)
             except FileNotFoundError:
                 return
             except OSError:
-                if attempt == _SIDECAR_ATTEMPTS - 1:
+                if time.monotonic() >= deadline:
                     raise
             else:
                 return
-            time.sleep(_SIDECAR_RETRY_SECONDS)
+            time.sleep(_OPEN_RETRY_SECONDS)
 
 
 def acquire_lock(directory: WindowsDirectory, name: str, held: list[int]) -> None:

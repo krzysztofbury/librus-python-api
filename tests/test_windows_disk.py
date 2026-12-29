@@ -2,19 +2,30 @@
 
 import asyncio
 import os
+import stat
 import subprocess
 import sys
 import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
-from librus_python_api.exceptions import ErrorKind, LibrusError
+from librus_python_api.exceptions import CheckpointError, ErrorKind, LibrusError
 from librus_python_api.files import prepare_attachment_directory, publish_attachment
-from librus_python_api.persistence import NotificationStore, PersistenceStore
+from librus_python_api.persistence import (
+    NotificationLimits,
+    NotificationStore,
+    NotificationWorkflow,
+    PersistenceStore,
+)
 from tests.attachments_support import reference, rig
-from tests.test_notification_persistence import offline_service
+from tests.http_support import serve
+from tests.notification_persistence_support import NotificationWorkflowFixture
+from tests.test_notification_persistence import AGENDA, offline_service
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="Requires real Windows NTFS or ReFS"
@@ -423,13 +434,83 @@ def test_a_journal_deleted_during_the_sidecar_check_is_absent(
             raise OSError("Windows filesystem operation failed")
 
         monkeypatch.setattr(module.WindowsDirectory, "check_file", racing)
-        monkeypatch.setattr(module, "_SIDECAR_RETRY_SECONDS", 0)
+        deadline = time.monotonic() + 0.2
         if stays:
             with pytest.raises(OSError):
-                pinned.check_sidecar(journal.name, 1024)
-            assert len(opens) == module._SIDECAR_ATTEMPTS
+                pinned.check_sidecar(journal.name, 1024, deadline=deadline)
+            assert len(opens) > 1 and time.monotonic() >= deadline
         else:
-            pinned.check_sidecar(journal.name, 1024)
+            pinned.check_sidecar(journal.name, 1024, deadline=deadline)
             assert opens == [journal.name]
     finally:
         pinned.close()
+
+
+@contextmanager
+def refused_opens(path: Path, how: str) -> Iterator[None]:
+    """Make Windows itself refuse every other open of the path for writing."""
+    import win32con
+    import win32file
+
+    if how == "read_only":
+        path.chmod(stat.S_IREAD)
+        try:
+            yield
+        finally:
+            path.chmod(stat.S_IREAD | stat.S_IWRITE)
+        return
+    unshared = win32file.CreateFile(
+        str(path), win32con.GENERIC_READ, 0, None, win32con.OPEN_ALWAYS, 0, None
+    )
+    try:
+        yield
+    finally:
+        unshared.Close()
+
+
+@pytest.mark.parametrize(
+    "suffix,how", [("", "unshared"), ("", "read_only"), ("-journal", "unshared")]
+)
+@pytest.mark.parametrize("lasting", [False, True])
+def test_a_refused_open_fails_a_consumed_save_only_when_it_outlasts_the_budget(
+    tmp_path: Path, suffix: str, how: str, lasting: bool
+) -> None:
+    async def scenario() -> None:
+        fixture = NotificationWorkflowFixture()
+        fixture.body_hold = asyncio.Event()
+        # Why: a refused open is waited for at least one second, whatever the limit.
+        limits = NotificationLimits(final_busy_timeout_seconds=0.05 if lasting else 5)
+        directory = tmp_path / "state"
+        async with serve(fixture.app()) as origin:
+            fixture.origin = origin
+            async with (
+                fixture.service() as service,
+                NotificationStore(directory, limits=limits) as store,
+            ):
+                workflow = NotificationWorkflow(service.account("student"), store)
+                task = asyncio.create_task(
+                    workflow.poll(
+                        categories=AGENDA,
+                        allow_consume_events=True,
+                        checkpoint_timeout_seconds=20,
+                    )
+                )
+                await asyncio.wait_for(fixture.pending.wait(), 5)
+                with refused_opens(directory / f"notifications.sqlite3{suffix}", how):
+                    fixture.body_hold.set()
+                    done, _ = await asyncio.wait((task,), timeout=15 if lasting else 2)
+                    if lasting:
+                        assert done
+                if lasting:
+                    with pytest.raises(CheckpointError) as error:
+                        await task
+                    assert str(error.value) == "checkpoint"
+                    with pytest.raises(CheckpointError):
+                        await workflow.poll(
+                            categories=AGENDA, allow_consume_events=True
+                        )
+                else:
+                    assert (await asyncio.wait_for(task, 10)).items
+                assert fixture.calls_by_account == ["student"]
+
+    asyncio.run(scenario())
