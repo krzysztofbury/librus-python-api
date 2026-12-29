@@ -22,7 +22,7 @@ def patient_checkpoints_that_log_their_failure(monkeypatch: pytest.MonkeyPatch) 
     async def handoff(
         callback: Callable[[], Awaitable[None]], seconds: float, state: CheckpointState
     ) -> None:
-        # Why: a commit can take over 5 s on a busy CI disk; tests of time set their own.
+        # Why: a commit can take over 5 s on a busy disk; tests of time set their own.
         if seconds == CHECKPOINT_TIMEOUT_SECONDS:
             seconds = CHECKPOINT_MAX_TIMEOUT_SECONDS
         ended = "returned"
