@@ -41,11 +41,12 @@ objects, multiply linked files, unsafe ACLs and configured size overflow. A
 sidecar that another process's commit deletes during the check is absent, as on
 POSIX (1.11.1). When Windows refuses to open the database or a sidecar (a sharing
 violation or access denied, for example while another program holds the file), the
-store tries again until the budget of that operation ends: `busy_timeout_seconds`,
-or `final_busy_timeout_seconds` for a save that follows an upstream side effect,
-and at least one second. The sidecar check always has at least one second of its
-own, even when the steps before it used up the budget. A refusal that lasts longer
-fails as `STORAGE`. A file that opens but fails one of the checks above is rejected
+store tries again until the budget of that operation ends: `final_busy_timeout_seconds`
+(default 5 s) for an acknowledgement and for the save of consumed schedule events,
+of a notification batch or of a send outcome, `busy_timeout_seconds` otherwise;
+in both cases at least one second. The sidecar check always has at least one second
+of its own, even when the steps before it used up the budget. A refusal that lasts
+longer fails as `STORAGE`. A file that opens but fails one of the checks above is rejected
 at once; one that access rights keep from opening looks like a short refusal and
 fails when the wait ends. Retain database identity across operations: the volume
 serial and file ID from
@@ -319,11 +320,13 @@ While a batch is pending, the exact original category tuple must be requested.
 It is replayed without HTTP even if new consume consent is omitted. Changing the
 selection requires acknowledging that batch first.
 
-All contexts share one SQLite write lock. Saves that follow an upstream side
-effect (checkpoint, staging, acknowledgement) wait up to `final_busy_timeout_seconds`
-(default 5 s) for it; a checkpoint save that outlives its callback timeout is
-still joined, and a late commit is replayed rather than lost. Archive import
-rejects raw cursor progress past any event missing from the imported seen set.
+All contexts share one SQLite write lock. An acknowledgement and the saves of
+consumed schedule events (checkpoint), of a notification batch (staging) and of a
+send outcome wait up to `final_busy_timeout_seconds` (default 5 s) for it; every
+other operation waits up to `busy_timeout_seconds`. A checkpoint save that outlives
+its callback timeout is still joined, and a late commit is replayed rather than
+lost. Archive import rejects raw cursor progress past any event missing from the
+imported seen set.
 
 Defaults: 16 contexts, 8 workers/workflows, 1 s busy timeout, 32 checkpoints or
 uncertainty reservations, 16 MiB combined checkpoint/reservation bytes, 4 MiB total
