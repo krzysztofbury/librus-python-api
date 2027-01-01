@@ -1036,8 +1036,10 @@ async with NotificationStore(Path("/absolute/private/notification-state")) as st
   16 contexts, 8 workers/workflows, 32 raw/reservation records, 16 MiB checkpoint
   bytes, 4 MiB total seen-state bytes, 4,096 IDs/category, 500 items/1 MiB per batch,
   500 events/128 KiB value JSON per replay slice, 1 s busy timeout, and 5 s
-  `final_busy_timeout_seconds` for checkpoint, staging and acknowledgement saves
-  that follow upstream work, since all contexts share one write lock. The full
+  `final_busy_timeout_seconds` for the saves of consumed schedule events
+  (checkpoint) and of a notification batch (staging) and for an acknowledgement.
+  These record work already done (data read from Librus, or a delivery the caller
+  acknowledges), so they wait longer for the write lock all contexts share. The full
   envelope is capped at 4 MiB encoded body plus 4 MiB metadata; database main file
   at 64 MiB and global staged delivery/candidate state at 16 MiB. Bounds fail closed
   without silently evicting history. A retained raw envelope can be recovered with
