@@ -29,7 +29,7 @@ class _StorageLimits(_ValidatedConfig):
     operations: int = Field(default=8, ge=1, le=64)
     # Why: sessions share one store; FULL sync commits can take 100+ ms on slow disks.
     busy_timeout_seconds: float = Field(default=1.0, gt=0, le=5, allow_inf_nan=False)
-    # Why: final saves follow upstream side effects (a sent message, a read-once page).
+    # Why: send outcome, checkpoint, staging and ack saves record what already happened.
     final_busy_timeout_seconds: float = Field(
         default=5, gt=0, le=60, allow_inf_nan=False
     )
